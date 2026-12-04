@@ -1,13 +1,14 @@
 {
   "files": {
-    "main.css": "/static/css/main.048957f1.css",
-    "main.js": "/static/js/main.1a6fc14e.js",
+    "main.css": "/static/css/main.19fcc534.css",
+    "main.js": "/static/js/main.b76a3b96.js",
+    "static/media/yourhub-logo.jpg": "/static/media/yourhub-logo.e32ac7e5c7d9360075ea.jpg",
     "index.html": "/index.html",
-    "main.048957f1.css.map": "/static/css/main.048957f1.css.map",
-    "main.1a6fc14e.js.map": "/static/js/main.1a6fc14e.js.map"
+    "main.19fcc534.css.map": "/static/css/main.19fcc534.css.map",
+    "main.b76a3b96.js.map": "/static/js/main.b76a3b96.js.map"
   },
   "entrypoints": [
-    "static/css/main.048957f1.css",
-    "static/js/main.1a6fc14e.js"
+    "static/css/main.19fcc534.css",
+    "static/js/main.b76a3b96.js"
   ]
 }

@@ -215,7 +215,7 @@ function OwnerDashboard() {
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip formatter={(value) => money(value)} />
               <Legend />
-              <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#2563EB" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#70152F" strokeWidth={2} dot={false} />
               <Line type="monotone" dataKey="expenses" name="Expenses" stroke="#D97706" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
@@ -236,7 +236,7 @@ function OwnerDashboard() {
                   <YAxis tick={{ fontSize: 10 }} />
                   <Tooltip formatter={(value) => money(value)} />
                   <Legend />
-                  <Bar dataKey="revenue" name="Revenue" fill="#2563EB" />
+                  <Bar dataKey="revenue" name="Revenue" fill="#70152F" />
                   <Bar dataKey="expenses" name="Expenses" fill="#94A3B8" />
                   <Bar dataKey="profit" name="Estimated profit" fill="#059669" />
                 </BarChart>

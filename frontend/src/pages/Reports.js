@@ -118,7 +118,7 @@ function Reports() {
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `SEMS-${type}-${from}-to-${to}.csv`;
+      link.download = `YourHub360-${type}-${from}-to-${to}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();

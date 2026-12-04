@@ -1,9 +1,9 @@
-/* SEMS AUTHENTICATION PAGES (LOGIN / CHANGE PASSWORD) */
+/* YOURHUB 360 AUTHENTICATION PAGES (LOGIN / CHANGE PASSWORD) */
 
 .auth-page {
   min-height: 100vh;
   display: flex;
-  background-color: var(--bg-primary);
+  background-color: var(--bg-secondary);
   color: var(--text-primary);
   transition: background-color 180ms ease, color 180ms ease;
 }
@@ -55,11 +55,11 @@
 }
 
 .auth-eyebrow {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent-blue);
+  color: var(--brand-accent-strong);
 }
 
 .auth-hero-title {
@@ -156,28 +156,28 @@
 
 .role-switcher-tab.active {
   background-color: var(--bg-surface);
-  color: var(--accent-blue);
+  color: var(--brand-accent-strong);
   font-weight: 600;
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--brand-accent-strong);
 }
 
 /* Form Styles */
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .form-field-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .form-field-group label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 

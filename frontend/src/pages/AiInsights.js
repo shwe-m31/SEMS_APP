@@ -247,7 +247,7 @@ function AiInsights() {
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => money(value)} />
                     <Legend />
-                    <Bar dataKey="revenue" name="Daily revenue" fill="#2563EB" />
+                    <Bar dataKey="revenue" name="Daily revenue" fill="#70152F" />
                     <Line dataKey="forecast" name="7-day trend estimate" stroke="#F59E0B" strokeWidth={2} dot={false} strokeDasharray="5 4" />
                   </ComposedChart>
                 </ResponsiveContainer>
@@ -416,7 +416,7 @@ function AiInsights() {
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => money(value)} />
                     <Legend />
-                    <Bar dataKey="amount" name="Current period" fill="#2563EB" />
+                    <Bar dataKey="amount" name="Current period" fill="#397F7D" />
                     <Bar dataKey="previous" name="Previous period" fill="#94A3B8" />
                   </BarChart>
                 </ResponsiveContainer>

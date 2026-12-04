@@ -238,7 +238,7 @@ function BranchManagement() {
 
                   {!editingBranch && (
                     <div style={{ marginBottom: '1rem', padding: '0.5rem 0.75rem', background: 'var(--accent-blue-soft, #eff6ff)', borderRadius: '4px', fontSize: '12px', color: 'var(--accent-blue, #1e40af)' }}>
-                      Note: A unique Branch Code (e.g. SEMS-CHN-001) will be automatically generated upon creation.
+                      Note: A unique Branch Code (e.g. YH-CHN-001) will be automatically generated upon creation.
                     </div>
                   )}
 

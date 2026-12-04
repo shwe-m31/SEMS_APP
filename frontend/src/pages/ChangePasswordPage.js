@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from '../components/BrandLogo';
 import './LoginPage.css';
 
 export default function ChangePasswordPage() {
@@ -61,12 +62,16 @@ export default function ChangePasswordPage() {
     }
   };
 
+  useEffect(() => {
+    document.title = 'Change Password — YourHub 360';
+  }, []);
+
   return (
     <div className="auth-page" style={{ alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
       <div className="auth-center-container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Link to="/" className="auth-brand-title">
-            SEMS<span className="brand-dot">•</span>
+          <Link to="/" className="auth-brand-title" aria-label="YourHub 360 Home">
+            <BrandLogo size="md" />
           </Link>
           <button
             type="button"

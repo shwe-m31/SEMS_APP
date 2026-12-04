@@ -1,4 +1,4 @@
-/* SEMS LANDING PAGE — MINIMAL EDITORIAL DESIGN */
+/* YOURHUB 360 LANDING PAGE — ENTERPRISE SAAS DESIGN */
 
 .landing-page {
   min-height: 100vh;
@@ -17,37 +17,29 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 70px;
+  height: 74px;
   padding: 0 48px;
   background-color: var(--bg-primary);
   border-bottom: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(10px);
   transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 .landing-logo {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  color: var(--text-primary);
-  text-decoration: none;
   display: inline-flex;
   align-items: center;
-}
-
-.landing-logo .accent-dot {
-  color: var(--accent-blue);
-  margin-left: 2px;
+  text-decoration: none;
 }
 
 .landing-nav {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 32px;
 }
 
 .nav-link {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
@@ -55,19 +47,19 @@
 }
 
 .nav-link:hover {
-  color: var(--text-primary);
+  color: var(--brand-primary);
 }
 
 .landing-header-actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* Hero Section */
 .hero-section {
-  padding: 80px 48px 90px;
-  background-color: var(--bg-primary);
+  padding: 84px 48px 96px;
+  background-color: var(--bg-secondary);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -91,15 +83,15 @@
   align-items: center;
   gap: 8px;
   width: fit-content;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent-blue);
-  background-color: var(--accent-blue-soft);
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(23, 105, 255, 0.15);
+  color: var(--brand-accent-strong);
+  background-color: var(--brand-accent-soft);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(7, 91, 91, 0.2);
 }
 
 .hero-main-headline {
@@ -228,8 +220,8 @@
 }
 
 .preview-kpi-box.highlight {
-  border-color: rgba(23, 105, 255, 0.3);
-  background-color: var(--accent-blue-soft);
+  border-color: rgba(112, 21, 47, 0.28);
+  background-color: var(--brand-primary-soft);
 }
 
 .preview-kpi-lbl {
@@ -318,11 +310,11 @@
 }
 
 .section-tag {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent-blue);
+  color: var(--brand-accent-strong);
 }
 
 .section-big-title {

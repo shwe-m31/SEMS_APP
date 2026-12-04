@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from './BrandLogo';
 import './AppShell.css';
 
 export default function AppShell({ children, pageTitle }) {
@@ -12,6 +13,12 @@ export default function AppShell({ children, pageTitle }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = pageTitle
+      ? `${pageTitle} — YourHub 360`
+      : 'YourHub 360 — An Enterprise Platform';
+  }, [pageTitle]);
 
   const handleLogout = () => {
     logout();
@@ -87,8 +94,8 @@ export default function AppShell({ children, pageTitle }) {
             {mobileOpen ? 'Close' : 'Menu'}
           </button>
 
-          <Link to={roleDashboardMap[role] || '/'} className="brand-wordmark">
-            SEMS<span className="brand-dot">•</span>
+          <Link to={roleDashboardMap[role] || '/'} className="brand-wordmark" aria-label="YourHub 360 Home">
+            <BrandLogo size="sm" />
           </Link>
 
           <span className="header-divider" />
@@ -189,7 +196,7 @@ export default function AppShell({ children, pageTitle }) {
           <div className="sidebar-footer">
             <div className="org-summary-box">
               <div className="org-summary-name">
-                {user?.organizationName || user?.branchName || 'SEMS Enterprise'}
+                {user?.organizationName || user?.branchName || 'YourHub 360 Enterprise'}
               </div>
               <div className="org-summary-meta">
                 {role === 'OWNER' && 'Headquarters Unit'}

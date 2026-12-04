@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { BUSINESS_CATEGORIES, CATEGORY_LABELS } from '../constants/businessCategories';
+import BrandLogo from '../components/BrandLogo';
 import './RegisterPage.css';
 
 function RegisterPage() {
@@ -325,17 +326,21 @@ function RegisterPage() {
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
+  useEffect(() => {
+    document.title = 'Onboarding — YourHub 360';
+  }, []);
+
   return (
     <div className="register-page">
       <div className="register-container">
         <div className="register-header">
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '8px' }}>
-            <Link to="/" style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--text-primary)' }}>
-              SEMS<span style={{ color: 'var(--accent-blue)' }}>•</span>
+          <div className="register-logo-wrap">
+            <Link to="/" aria-label="YourHub 360 Home">
+              <BrandLogo size="lg" />
             </Link>
           </div>
-          <h1>SEMS Onboarding</h1>
-          <p>Smart Enterprise Management System</p>
+          <h1>YourHub 360 Onboarding</h1>
+          <p>An Enterprise Platform</p>
         </div>
 
         {/* Step Indicator (Only for steps 2 to 6) */}

@@ -1,17 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from '../components/BrandLogo';
 import './LandingPage.css';
 
 export default function LandingPage() {
   const { theme, toggleTheme } = useTheme();
 
+  useEffect(() => {
+    document.title = 'YourHub 360 — An Enterprise Platform';
+  }, []);
+
   return (
     <div className="landing-page">
       {/* Header */}
       <header className="landing-header">
-        <Link to="/" className="landing-logo">
-          SEMS<span className="accent-dot">•</span>
+        <Link to="/" className="landing-logo" aria-label="YourHub 360 Home">
+          <BrandLogo size="sm" />
         </Link>
 
         <nav className="landing-nav">
@@ -44,7 +49,7 @@ export default function LandingPage() {
         <div className="hero-layout">
           <div className="hero-editorial-copy">
             <span className="hero-eyebrow-tag">
-              Smart Enterprise Management System
+              YourHub 360 — An Enterprise Platform
             </span>
             <h1 className="hero-main-headline">
               One System.<br />
@@ -61,7 +66,7 @@ export default function LandingPage() {
                 Get Started →
               </Link>
               <a href="#features" className="btn btn-secondary btn-lg">
-                Explore SEMS
+                Explore YourHub 360
               </a>
             </div>
 
@@ -189,7 +194,7 @@ export default function LandingPage() {
             <span className="section-tag">Role Hierarchy</span>
             <h2 className="section-big-title">Built Around Your Team</h2>
             <p className="section-subtext">
-              Every persona in SEMS receives an interface curated precisely for their operational scope.
+              Every persona in YourHub 360 receives an interface curated precisely for their operational scope.
               No noise, no misplaced administrative clutter.
             </p>
           </div>
@@ -302,7 +307,7 @@ export default function LandingPage() {
               <span className="section-tag">Machine Intelligence</span>
               <h2 className="section-big-title">Analytical Precision, Zero Guesswork</h2>
               <p className="section-subtext">
-                SEMS continuously evaluates historical branch patterns to forecast inventory demand,
+                YourHub 360 continuously evaluates historical branch patterns to forecast inventory demand,
                 spot operational anomalies, and predict revenue trajectories.
               </p>
               <ul className="ai-spec-list">
@@ -341,7 +346,7 @@ export default function LandingPage() {
           <span className="section-tag">Enterprise Ready</span>
           <h2 className="cta-editorial-title">Ready to Transform Your Operations?</h2>
           <p className="cta-editorial-subtext">
-            Join growing commercial enterprises running high-efficiency multi-branch operations with SEMS.
+            Join growing commercial enterprises running high-efficiency multi-branch operations with YourHub 360.
           </p>
           <div className="hero-action-row" style={{ justifyContent: 'center' }}>
             <Link to="/register" className="btn btn-primary btn-lg">
@@ -358,9 +363,9 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div className="footer-top-grid">
           <div className="footer-brand-summary">
-            <span className="footer-brand-title">SEMS<span className="accent-dot">•</span></span>
-            <p className="footer-brand-tagline">
-              Smart Enterprise Management System. Built for distributed business networks and operational clarity.
+            <BrandLogo size="md" />
+            <p className="footer-brand-tagline" style={{ marginTop: '14px' }}>
+              An Enterprise Platform. Built for distributed business networks, workforce coordination, and operational clarity.
             </p>
           </div>
 
@@ -395,8 +400,8 @@ export default function LandingPage() {
         </div>
 
         <div className="footer-bottom-bar">
-          <span>&copy; {new Date().getFullYear()} SEMS Enterprise Systems. All rights reserved.</span>
-          <span>Zero-overhead enterprise management architecture</span>
+          <span>&copy; {new Date().getFullYear()} YourHub 360. An Enterprise Platform. All rights reserved.</span>
+          <span>Enterprise multi-branch management architecture</span>
         </div>
       </footer>
     </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import BrandLogo from '../components/BrandLogo';
 import './LoginPage.css';
 
 export default function LoginPage() {
@@ -90,14 +91,18 @@ export default function LoginPage() {
     }
   };
 
+  useEffect(() => {
+    document.title = 'Sign In — YourHub 360';
+  }, []);
+
   return (
     <div className="auth-page">
       <div className="auth-split-wrapper">
         {/* Left Hero Statement Panel */}
         <div className="auth-hero-panel">
           <div className="auth-brand-head">
-            <Link to="/" className="auth-brand-title">
-              SEMS<span className="brand-dot">•</span>
+            <Link to="/" className="auth-brand-title" aria-label="YourHub 360 Home">
+              <BrandLogo size="lg" />
             </Link>
             <button
               type="button"
@@ -122,8 +127,8 @@ export default function LoginPage() {
           </div>
 
           <div className="auth-hero-footer-meta">
-            <span>SEMS Architecture v2.0</span>
-            <span>Zero-Icon Minimalist UI</span>
+            <span>YourHub 360 — An Enterprise Platform</span>
+            <span>Role-Based Enterprise Access</span>
           </div>
         </div>
 
@@ -196,7 +201,7 @@ export default function LoginPage() {
                     value={branchCode}
                     onChange={(e) => setBranchCode(e.target.value)}
                     required
-                    placeholder="e.g. SEMS-CHN-001"
+                    placeholder="e.g. YH-CHN-001"
                     style={{ textTransform: 'uppercase', fontFamily: 'monospace' }}
                   />
                 </div>
@@ -212,7 +217,7 @@ export default function LoginPage() {
                       value={branchCode}
                       onChange={(e) => setBranchCode(e.target.value)}
                       required
-                      placeholder="e.g. SEMS-CHN-001"
+                      placeholder="e.g. YH-CHN-001"
                       style={{ textTransform: 'uppercase', fontFamily: 'monospace' }}
                     />
                   </div>

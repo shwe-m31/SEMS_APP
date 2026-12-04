@@ -1,0 +1,66 @@
+/* YOURHUB 360 OFFICIAL BRAND LOGO PRESENTATION */
+
+.yh-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background-color: #FBEDEF;
+  overflow: hidden;
+  line-height: 0;
+  flex-shrink: 0;
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.yh-brand-logo-img {
+  display: block;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Compact header presentation */
+.yh-brand-logo--sm {
+  padding: 3px 10px;
+  border: 1px solid rgba(112, 21, 47, 0.12);
+}
+
+.yh-brand-logo--sm .yh-brand-logo-img {
+  height: 36px;
+}
+
+/* Standard presentation */
+.yh-brand-logo--md {
+  padding: 6px 14px;
+  border: 1px solid rgba(112, 21, 47, 0.14);
+}
+
+.yh-brand-logo--md .yh-brand-logo-img {
+  height: 52px;
+}
+
+/* Large presentation for landing, auth & onboarding */
+.yh-brand-logo--lg {
+  padding: 10px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(112, 21, 47, 0.14);
+  box-shadow: var(--shadow-sm);
+}
+
+.yh-brand-logo--lg .yh-brand-logo-img {
+  height: 76px;
+}
+
+[data-theme="dark"] .yh-brand-logo {
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 640px) {
+  .yh-brand-logo--sm .yh-brand-logo-img {
+    height: 30px;
+  }
+
+  .yh-brand-logo--lg .yh-brand-logo-img {
+    height: 58px;
+  }
+}
