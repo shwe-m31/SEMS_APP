@@ -191,12 +191,14 @@ function Reports() {
           <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </div>
         <div className="filter-group no-print">
-          <label>Search rows:</label>
+          <label>Search rows</label>
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product, worker, bill..." />
         </div>
-        <button onClick={generate} className="btn btn-primary no-print" disabled={loading}>
-          {loading ? 'Generating...' : 'Generate'}
-        </button>
+        <div className="filter-actions no-print">
+          <button onClick={generate} className="btn btn-primary" disabled={loading}>
+            {loading ? 'Generating...' : 'Generate'}
+          </button>
+        </div>
       </div>
 
       {error && <div className="empty-state"><p style={{ color: 'var(--danger)' }}>{error}</p></div>}

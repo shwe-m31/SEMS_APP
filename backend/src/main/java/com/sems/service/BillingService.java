@@ -63,6 +63,13 @@ public class BillingService {
         return billRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
     }
 
+    public List<Bill> getAllAccessibleBills() {
+        List<Long> branchIds = accessControl.resolveBranches(null).stream()
+                .map(Branch::getId).toList();
+        if (branchIds.isEmpty()) return List.of();
+        return billRepository.findByBranchIdInOrderByCreatedAtDesc(branchIds);
+    }
+
     public Bill getBillById(Long id) {
         Bill bill = billRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Bill not found"));

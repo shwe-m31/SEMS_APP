@@ -25,10 +25,22 @@ public class InventoryController {
         this.accessControl = accessControl;
     }
 
+    @GetMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
+    public ResponseEntity<List<Inventory>> getAllInventory() {
+        return ResponseEntity.ok(inventoryService.getAllAccessibleInventory());
+    }
+
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
     public ResponseEntity<List<Inventory>> getInventoryByBranch(@PathVariable Long branchId) {
         return ResponseEntity.ok(inventoryService.getInventoryByBranch(branchId));
+    }
+
+    @GetMapping("/low-stock")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<List<Inventory>> getAllLowStockItems() {
+        return ResponseEntity.ok(inventoryService.getAllAccessibleLowStockItems());
     }
 
     @GetMapping("/low-stock/{branchId}")
@@ -87,6 +99,12 @@ public class InventoryController {
         return ResponseEntity.ok(inventoryService.createInventory(inventory, branchId));
     }
 
+    @GetMapping("/transactions")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
+    public ResponseEntity<List<InventoryTransaction>> getAllTransactions() {
+        return ResponseEntity.ok(inventoryService.getAllAccessibleTransactions());
+    }
+
     @GetMapping("/transactions/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
     public ResponseEntity<List<InventoryTransaction>> getTransactionsByBranch(@PathVariable Long branchId) {
@@ -105,8 +123,9 @@ public class InventoryController {
         if (stockData.get("quantityChange") == null) {
             throw new IllegalArgumentException("quantityChange is required");
         }
+        String notes = stockData.get("notes") != null ? stockData.get("notes").toString() : null;
         return ResponseEntity.ok(inventoryService.updateStock(
-                id, new BigDecimal(stockData.get("quantityChange").toString())));
+                id, new BigDecimal(stockData.get("quantityChange").toString()), notes));
     }
 
     @DeleteMapping("/{id}")

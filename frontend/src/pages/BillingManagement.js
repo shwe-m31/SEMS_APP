@@ -15,7 +15,11 @@ function BillingManagement() {
   const [selectedBranch, setSelectedBranch] = useState(user?.branchId ? String(user.branchId) : '');
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [viewingBill, setViewingBill] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('');
   const [formData, setFormData] = useState({
+    branchId: '',
     customerName: '',
     customerPhone: '',
     assistedByWorkerId: '',
@@ -34,12 +38,14 @@ function BillingManagement() {
     fetchWorkers();
   }, [selectedBranch, user]);
 
-  const fetchWorkers = async () => {
+  const fetchWorkers = async (overrideBranchId) => {
     try {
-      const branchId = selectedBranch || user?.branchId;
+      const branchId = overrideBranchId || selectedBranch || user?.branchId;
       if (branchId) {
         const response = await workerAPI.getByBranch(branchId);
         setWorkers(response.data || []);
+      } else {
+        setWorkers([]);
       }
     } catch (error) {
       console.error('Error fetching workers:', error);
@@ -48,9 +54,9 @@ function BillingManagement() {
 
   const fetchBills = async () => {
     try {
-      const branchId = selectedBranch || user?.branchId;
+      const branchId = selectedBranch || user?.branchId || '';
       const response = await billingAPI.getByBranch(branchId);
-      setBills(response.data);
+      setBills(response.data || []);
     } catch (error) {
       console.error('Error fetching bills:', error);
       alert('Failed to fetch bills');
@@ -59,11 +65,11 @@ function BillingManagement() {
     }
   };
 
-  const fetchInventory = async () => {
+  const fetchInventory = async (overrideBranchId) => {
     try {
-      const branchId = selectedBranch || user?.branchId;
+      const branchId = overrideBranchId || selectedBranch || user?.branchId || '';
       const response = await inventoryAPI.getByBranch(branchId);
-      setInventory(response.data);
+      setInventory(response.data || []);
     } catch (error) {
       console.error('Error fetching inventory:', error);
     }
@@ -80,13 +86,21 @@ function BillingManagement() {
 
 
   const handleCreate = () => {
+    const defaultBranchId = selectedBranch || user?.branchId || (branches[0]?.id ? String(branches[0].id) : '');
     setFormData({
+      branchId: defaultBranchId,
       customerName: '',
+      customerPhone: '',
+      assistedByWorkerId: '',
       discount: '0',
       tax: '0',
       paymentMethod: 'CASH',
-      items: []
+      items: [{ productName: '', quantity: '1', price: '0', inventoryId: '' }]
     });
+    if (defaultBranchId) {
+      fetchInventory(defaultBranchId);
+      fetchWorkers(defaultBranchId);
+    }
     setShowModal(true);
   };
 
@@ -141,6 +155,7 @@ function BillingManagement() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const targetBranchId = parseInt(formData.branchId || selectedBranch || user?.branchId || branches[0]?.id, 10);
       const billData = {
         customerName: formData.customerName,
         customerPhone: formData.customerPhone || null,
@@ -148,7 +163,7 @@ function BillingManagement() {
         discount: parseFloat(formData.discount) || 0,
         tax: parseFloat(formData.tax) || 0,
         paymentMethod: formData.paymentMethod,
-        branchId: parseInt(selectedBranch || user?.branchId || 1),
+        branchId: targetBranchId,
         items: formData.items.filter(item => item.productName && parseFloat(item.quantity) > 0)
       };
 
@@ -190,20 +205,53 @@ function BillingManagement() {
 
   const dashboardPath = user?.role === 'OWNER' ? '/owner-dashboard' : '/admin-dashboard';
 
+  const filteredBills = bills.filter(bill => {
+    const matchesSearch = !searchTerm.trim() ||
+      (bill.billNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (bill.customerName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (bill.branch?.name || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesPayment = !paymentFilter || bill.paymentMethod === paymentFilter;
+    return matchesSearch && matchesPayment;
+  });
+
+  const totalBilled = filteredBills.reduce((sum, b) => sum + Number(b.totalAmount || 0), 0);
+  const avgBill = filteredBills.length > 0 ? totalBilled / filteredBills.length : 0;
+
   return (
     <AppShell pageTitle="Billing & Registers">
       <div className="dashboard-header">
-            <h2>Billing Management</h2>
             <div>
+              <h2>Billing Management</h2>
+              <p className="subtitle">Create customer bills, auto-deduct branch inventory, and inspect transaction receipts.</p>
+            </div>
+            <div className="header-actions-group">
               <button onClick={() => navigate(dashboardPath)} className="btn btn-secondary">Back to Dashboard</button>
               <button onClick={handleCreate} className="btn btn-primary">+ Create Bill</button>
+            </div>
+          </div>
+
+          <div className="sales-summary">
+            <div className="summary-card">
+              <h3>Total Bills</h3>
+              <p className="summary-value">{filteredBills.length}</p>
+              <span className="summary-sub">of {bills.length} recorded bills</span>
+            </div>
+            <div className="summary-card">
+              <h3>Total Billed Amount</h3>
+              <p className="summary-value">₹{totalBilled.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+              <span className="summary-sub">Inclusive of tax and discounts</span>
+            </div>
+            <div className="summary-card">
+              <h3>Average Bill Value</h3>
+              <p className="summary-value">₹{avgBill.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+              <span className="summary-sub">Per settled invoice</span>
             </div>
           </div>
 
           <div className="filter-section">
             {user?.role === 'OWNER' && (
               <div className="filter-group">
-                <label>Branch:</label>
+                <label>Branch</label>
                 <select value={selectedBranch} onChange={handleBranchChange}>
                   <option value="">All Branches</option>
                   {branches.map(branch => (
@@ -212,6 +260,25 @@ function BillingManagement() {
                 </select>
               </div>
             )}
+            <div className="filter-group">
+              <label>Search</label>
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Bill #, customer, branch..."
+              />
+            </div>
+            <div className="filter-group">
+              <label>Payment Method</label>
+              <select value={paymentFilter} onChange={(e) => setPaymentFilter(e.target.value)}>
+                <option value="">All Methods</option>
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+              </select>
+            </div>
           </div>
 
           <div className="table-container">
@@ -219,44 +286,51 @@ function BillingManagement() {
               <thead>
                 <tr>
                   <th>Bill #</th>
+                  <th>Branch</th>
                   <th>Customer</th>
                   <th>Date & Time</th>
                   <th>Total Amount</th>
                   <th>Payment</th>
                   <th>Assisted By</th>
-                  <th>Items Count</th>
+                  <th>Items</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {bills.map(bill => (
+                {filteredBills.map(bill => (
                   <tr key={bill.id}>
                     <td>
                       <span className="code-pill">{bill.billNumber || '#' + bill.id}</span>
                     </td>
+                    <td>{bill.branch?.name || '—'}</td>
                     <td>
-                      <strong>{bill.customerName}</strong>
+                      <strong>{bill.customerName || 'Walk-in Customer'}</strong>
                       {bill.customerPhone && (
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{bill.customerPhone}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{bill.customerPhone}</div>
                       )}
                     </td>
-                    <td style={{ fontSize: '12px' }}>
+                    <td style={{ fontSize: '13px' }}>
                       {bill.createdAt ? new Date(bill.createdAt).toLocaleString() : '—'}
                     </td>
                     <td><strong>₹{Number(bill.totalAmount || 0).toFixed(2)}</strong></td>
                     <td>
-                      <span className="badge badge-info">{bill.paymentMethod}</span>
+                      <span className="status-badge active">{bill.paymentMethod || 'CASH'}</span>
                     </td>
                     <td>
                       {bill.assistedBy?.user?.name ? (
-                        <span style={{ fontSize: '13px' }}>{bill.assistedBy.user.name}</span>
+                        <span>{bill.assistedBy.user.name}</span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>Self / Direct</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Self / Direct</span>
                       )}
                     </td>
                     <td>{bill.items?.length || 0} items</td>
                     <td>
-                      <button onClick={() => handleDelete(bill.id)} className="btn btn-sm btn-danger">Delete</button>
+                      <div className="table-actions">
+                        <button onClick={() => setViewingBill(bill)} className="btn btn-sm btn-secondary">View</button>
+                        {(user?.role === 'OWNER' || user?.role === 'ADMIN') && (
+                          <button onClick={() => handleDelete(bill.id)} className="btn btn-sm btn-danger">Delete</button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -264,9 +338,63 @@ function BillingManagement() {
             </table>
           </div>
 
-          {bills.length === 0 && (
+          {filteredBills.length === 0 && (
             <div className="empty-state">
-              <p>No bills found.</p>
+              <p>No bills found matching the selected filters.</p>
+            </div>
+          )}
+
+          {viewingBill && (
+            <div className="modal">
+              <div className="modal-content" style={{ maxWidth: 620 }}>
+                <div className="modal-header">
+                  <h3>Bill Details — {viewingBill.billNumber || `#${viewingBill.id}`}</h3>
+                  <button onClick={() => setViewingBill(null)} className="close-button">&times;</button>
+                </div>
+                <div className="receipt-box">
+                  <div className="receipt-title">{viewingBill.branch?.name || 'YourHub 360'}</div>
+                  <div className="receipt-sub">
+                    {viewingBill.createdAt ? new Date(viewingBill.createdAt).toLocaleString() : ''} · Payment: {viewingBill.paymentMethod}
+                  </div>
+                  <div className="receipt-row">
+                    <span>Customer:</span>
+                    <strong>{viewingBill.customerName || 'Walk-in Customer'}</strong>
+                  </div>
+                  {viewingBill.customerPhone && (
+                    <div className="receipt-row">
+                      <span>Phone:</span>
+                      <span>{viewingBill.customerPhone}</span>
+                    </div>
+                  )}
+                  <div className="receipt-divider" />
+                  {(viewingBill.items || []).map((item, idx) => (
+                    <div className="receipt-row" key={idx}>
+                      <span>{item.productName} × {item.quantity}</span>
+                      <span>₹{Number(item.total || (Number(item.price || 0) * Number(item.quantity || 0))).toFixed(2)}</span>
+                    </div>
+                  ))}
+                  <div className="receipt-divider" />
+                  <div className="receipt-row">
+                    <span>Subtotal</span>
+                    <span>₹{Number(viewingBill.subtotal || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="receipt-row">
+                    <span>Discount</span>
+                    <span>-₹{Number(viewingBill.discount || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="receipt-row">
+                    <span>Tax</span>
+                    <span>₹{Number(viewingBill.tax || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="receipt-total-row">
+                    <span>Grand Total</span>
+                    <span>₹{Number(viewingBill.totalAmount || 0).toFixed(2)}</span>
+                  </div>
+                </div>
+                <div className="form-actions">
+                  <button type="button" onClick={() => setViewingBill(null)} className="btn btn-secondary">Close</button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -278,6 +406,26 @@ function BillingManagement() {
                   <button onClick={() => setShowModal(false)} className="close-button">&times;</button>
                 </div>
                 <form onSubmit={handleSubmit}>
+                  {user?.role === 'OWNER' && branches.length > 0 && (
+                    <div className="form-group">
+                      <label>Branch *</label>
+                      <select
+                        name="branchId"
+                        value={formData.branchId}
+                        onChange={(e) => {
+                          const nextBranch = e.target.value;
+                          setFormData({ ...formData, branchId: nextBranch, items: [{ productName: '', quantity: '1', price: '0', inventoryId: '' }] });
+                          fetchInventory(nextBranch);
+                          fetchWorkers(nextBranch);
+                        }}
+                        required
+                      >
+                        {branches.map(b => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="form-row">
                     <div className="form-group">
                       <label>Customer Name *</label>

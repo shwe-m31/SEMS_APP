@@ -44,6 +44,7 @@ public class Expense {
     private LocalDateTime createdAt;
 
     public enum ExpenseCategory {
-        INVENTORY, SALARY, TRANSPORT, ELECTRICITY, MAINTENANCE, OTHER
+        INVENTORY, SALARY, TRANSPORT, ELECTRICITY, MAINTENANCE,
+        RENT, WATER, PACKAGING, MARKETING, RAW_MATERIALS, OTHER
     }
 }

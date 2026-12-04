@@ -25,6 +25,23 @@ public class SalesController {
         this.accessControl = accessControl;
     }
     
+    @GetMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
+    public ResponseEntity<List<Sales>> getAllSales(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return ResponseEntity.ok(salesService.getAllAccessibleSales(startDate, endDate));
+    }
+
+    @GetMapping("/total")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<Map<String, Object>> getTotalSales(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        BigDecimal total = salesService.getTotalAccessibleSales(startDate, endDate);
+        return ResponseEntity.ok(Map.of("totalSales", total));
+    }
+
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
     public ResponseEntity<List<Sales>> getSalesByBranch(@PathVariable Long branchId) {

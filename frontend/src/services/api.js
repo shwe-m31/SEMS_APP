@@ -109,19 +109,21 @@ export const shiftAPI = {
 
 // Inventory API
 export const inventoryAPI = {
-  getByBranch: (branchId) => api.get(`/inventory/branch/${branchId}`),
-  getLowStock: (branchId) => api.get(`/inventory/low-stock/${branchId}`),
+  getAll: () => api.get('/inventory'),
+  getByBranch: (branchId) => branchId ? api.get(`/inventory/branch/${branchId}`) : api.get('/inventory'),
+  getLowStock: (branchId) => branchId ? api.get(`/inventory/low-stock/${branchId}`) : api.get('/inventory/low-stock'),
   getById: (id) => api.get(`/inventory/${id}`),
   create: (inventoryData) => api.post('/inventory', inventoryData),
   update: (id, inventory) => api.put(`/inventory/${id}`, inventory),
   updateStock: (id, stockData) => api.patch(`/inventory/${id}/stock`, stockData),
-  getTransactions: (branchId) => api.get(`/inventory/transactions/branch/${branchId}`),
+  getTransactions: (branchId) => branchId ? api.get(`/inventory/transactions/branch/${branchId}`) : api.get('/inventory/transactions'),
   delete: (id) => api.delete(`/inventory/${id}`),
 };
 
 // Billing API
 export const billingAPI = {
-  getByBranch: (branchId) => api.get(`/billing/branch/${branchId}`),
+  getAll: () => api.get('/billing'),
+  getByBranch: (branchId) => branchId ? api.get(`/billing/branch/${branchId}`) : api.get('/billing'),
   getById: (id) => api.get(`/billing/${id}`),
   create: (billData) => api.post('/billing', billData),
   delete: (id) => api.delete(`/billing/${id}`),
@@ -129,7 +131,8 @@ export const billingAPI = {
 
 // Expense API
 export const expenseAPI = {
-  getByBranch: (branchId) => api.get(`/expenses/branch/${branchId}`),
+  getAll: () => api.get('/expenses'),
+  getByBranch: (branchId) => branchId ? api.get(`/expenses/branch/${branchId}`) : api.get('/expenses'),
   getById: (id) => api.get(`/expenses/${id}`),
   create: (expenseData) => api.post('/expenses', expenseData),
   update: (id, expense) => api.put(`/expenses/${id}`, expense),
@@ -149,11 +152,16 @@ export const logisticsAPI = {
 
 // Sales API
 export const salesAPI = {
-  getByBranch: (branchId) => api.get(`/sales/branch/${branchId}`),
-  getByBranchAndDateRange: (branchId, startDate, endDate) => 
-    api.get(`/sales/branch/${branchId}/range`, { params: { startDate, endDate } }),
-  getTotalByBranch: (branchId, startDate, endDate) => 
-    api.get(`/sales/total/branch/${branchId}`, { params: { startDate, endDate } }),
+  getAll: (startDate, endDate) => api.get('/sales', { params: { startDate, endDate } }),
+  getByBranch: (branchId) => branchId ? api.get(`/sales/branch/${branchId}`) : api.get('/sales'),
+  getByBranchAndDateRange: (branchId, startDate, endDate) =>
+    branchId
+      ? api.get(`/sales/branch/${branchId}/range`, { params: { startDate, endDate } })
+      : api.get('/sales', { params: { startDate, endDate } }),
+  getTotalByBranch: (branchId, startDate, endDate) =>
+    branchId
+      ? api.get(`/sales/total/branch/${branchId}`, { params: { startDate, endDate } })
+      : api.get('/sales/total', { params: { startDate, endDate } }),
 };
 
 // AI Analytics API

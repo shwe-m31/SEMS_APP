@@ -24,6 +24,12 @@ public class ExpenseController {
         this.accessControl = accessControl;
     }
     
+    @GetMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
+    public ResponseEntity<List<Expense>> getAllExpenses() {
+        return ResponseEntity.ok(expenseService.getAllAccessibleExpenses());
+    }
+
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public ResponseEntity<List<Expense>> getExpensesByBranch(@PathVariable Long branchId) {

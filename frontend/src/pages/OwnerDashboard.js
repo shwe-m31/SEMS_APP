@@ -115,26 +115,31 @@ function OwnerDashboard() {
             Owner: <strong>{dashboardData?.ownerName || user?.name}</strong> · {dashboardData?.organization?.category} / {dashboardData?.organization?.subCategory}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-            From<br />
-            <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-            To<br />
-            <input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} />
-          </label>
-          <label style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-            Branch<br />
-            <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
-              <option value="">All branches</option>
-              {branches.map(branch => (
-                <option key={branch.id} value={branch.id}>{branch.name}</option>
-              ))}
-            </select>
-          </label>
-          <button onClick={fetchDashboardData} className="btn btn-secondary">Refresh</button>
+        <div className="header-actions-group">
           <button onClick={() => navigate('/branches')} className="btn btn-primary">+ Manage Branches</button>
+        </div>
+      </div>
+
+      <div className="filter-section">
+        <div className="filter-group">
+          <label htmlFor="owner-from-date">From</label>
+          <input id="owner-from-date" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="filter-group">
+          <label htmlFor="owner-to-date">To</label>
+          <input id="owner-to-date" type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <div className="filter-group">
+          <label htmlFor="owner-branch-filter">Branch</label>
+          <select id="owner-branch-filter" value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)}>
+            <option value="">All branches</option>
+            {branches.map(branch => (
+              <option key={branch.id} value={branch.id}>{branch.name}</option>
+            ))}
+          </select>
+        </div>
+        <div className="filter-actions">
+          <button onClick={fetchDashboardData} className="btn btn-secondary">Refresh</button>
         </div>
       </div>
 

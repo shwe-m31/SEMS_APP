@@ -142,13 +142,21 @@ function AiInsights() {
             Statistical analysis of your recorded sales, stock, expenses, attendance and tasks.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <select value={days} onChange={(e) => setDays(e.target.value)} aria-label="Analysis period">
+      </div>
+
+      <div className="filter-section">
+        <div className="filter-group">
+          <label htmlFor="ai-period">Analysis Period</label>
+          <select id="ai-period" value={days} onChange={(e) => setDays(e.target.value)} aria-label="Analysis period">
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
             <option value="90">Last 90 days</option>
           </select>
+        </div>
+        <div className="filter-group">
+          <label htmlFor="ai-branch">Branch</label>
           <select
+            id="ai-branch"
             value={branchId}
             onChange={(e) => setBranchId(e.target.value)}
             aria-label="Branch filter"
@@ -159,6 +167,8 @@ function AiInsights() {
               <option key={branch.id} value={branch.id}>{branch.name}</option>
             ))}
           </select>
+        </div>
+        <div className="filter-actions">
           <button onClick={fetchInsights} className="btn btn-secondary" disabled={loading}>
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>

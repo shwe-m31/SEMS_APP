@@ -13,6 +13,7 @@ import java.util.List;
 public interface BillRepository extends JpaRepository<Bill, Long> {
     List<Bill> findByBranchId(Long branchId);
     List<Bill> findByBranchIdOrderByCreatedAtDesc(Long branchId);
+    List<Bill> findByBranchIdInOrderByCreatedAtDesc(Collection<Long> branchIds);
     long countByBranchId(Long branchId);
     List<Bill> findByBranchIdAndCreatedAtBetween(Long branchId, LocalDate startDate, LocalDate endDate);
     List<Bill> findByBranchIdInAndCreatedAtBetween(Collection<Long> branchIds, LocalDateTime from, LocalDateTime to);

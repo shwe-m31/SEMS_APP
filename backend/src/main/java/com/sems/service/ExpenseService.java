@@ -4,6 +4,7 @@ import com.sems.entity.Expense;
 import com.sems.entity.Branch;
 import com.sems.repository.ExpenseRepository;
 import com.sems.repository.BranchRepository;
+import com.sems.security.AccessControlService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,14 +17,24 @@ public class ExpenseService {
     
     private final ExpenseRepository expenseRepository;
     private final BranchRepository branchRepository;
+    private final AccessControlService accessControl;
     
-    public ExpenseService(ExpenseRepository expenseRepository, BranchRepository branchRepository) {
+    public ExpenseService(ExpenseRepository expenseRepository, BranchRepository branchRepository,
+                          AccessControlService accessControl) {
         this.expenseRepository = expenseRepository;
         this.branchRepository = branchRepository;
+        this.accessControl = accessControl;
     }
     
     public List<Expense> getExpensesByBranch(Long branchId) {
-        return expenseRepository.findByBranchId(branchId);
+        return expenseRepository.findByBranchIdOrderByExpenseDateDesc(branchId);
+    }
+
+    public List<Expense> getAllAccessibleExpenses() {
+        List<Long> branchIds = accessControl.resolveBranches(null).stream()
+                .map(Branch::getId).toList();
+        if (branchIds.isEmpty()) return List.of();
+        return expenseRepository.findByBranchIdInOrderByExpenseDateDesc(branchIds);
     }
     
     public Expense getExpenseById(Long id) {

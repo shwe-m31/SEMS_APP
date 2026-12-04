@@ -17,16 +17,23 @@ function InventoryManagement() {
   const [activeTab, setActiveTab] = useState('inventory');
   const [transactions, setTransactions] = useState([]);
   const [loadingTx, setLoadingTx] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [stockFilter, setStockFilter] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     sku: '',
-    category: 'PRODUCT',
+    category: 'FINISHED_GOOD',
     price: '',
     purchasePrice: '',
     quantity: '',
     unit: 'units',
     minimumStockLevel: '10',
-    supplier: ''
+    maximumStockLevel: '',
+    batchNumber: '',
+    expiryDate: '',
+    supplier: '',
+    branchId: ''
   });
 
   useEffect(() => {
@@ -42,11 +49,9 @@ function InventoryManagement() {
   const fetchTransactions = async () => {
     setLoadingTx(true);
     try {
-      const branchId = selectedBranch || user?.branchId;
-      if (branchId) {
-        const response = await inventoryAPI.getTransactions(branchId);
-        setTransactions(response.data || []);
-      }
+      const branchId = selectedBranch || user?.branchId || '';
+      const response = await inventoryAPI.getTransactions(branchId);
+      setTransactions(response.data || []);
     } catch (error) {
       console.error('Error fetching inventory transactions:', error);
     } finally {
@@ -56,9 +61,9 @@ function InventoryManagement() {
 
   const fetchInventory = async () => {
     try {
-      const branchId = selectedBranch || user?.branchId;
+      const branchId = selectedBranch || user?.branchId || '';
       const response = await inventoryAPI.getByBranch(branchId);
-      setInventory(response.data);
+      setInventory(response.data || []);
     } catch (error) {
       console.error('Error fetching inventory:', error);
       alert('Failed to fetch inventory');
@@ -81,13 +86,17 @@ function InventoryManagement() {
     setFormData({
       name: '',
       sku: '',
-      category: 'PRODUCT',
+      category: 'FINISHED_GOOD',
       price: '',
       purchasePrice: '',
       quantity: '',
       unit: 'units',
       minimumStockLevel: '10',
-      supplier: ''
+      maximumStockLevel: '',
+      batchNumber: '',
+      expiryDate: '',
+      supplier: '',
+      branchId: selectedBranch || user?.branchId || (branches[0]?.id ? String(branches[0].id) : '')
     });
     setShowModal(true);
   };
@@ -97,13 +106,17 @@ function InventoryManagement() {
     setFormData({
       name: item.name || '',
       sku: item.sku || '',
-      category: item.category || 'PRODUCT',
+      category: item.category || 'FINISHED_GOOD',
       price: item.price !== undefined && item.price !== null ? String(item.price) : '',
       purchasePrice: item.purchasePrice !== undefined && item.purchasePrice !== null ? String(item.purchasePrice) : '',
       quantity: item.quantity !== undefined && item.quantity !== null ? String(item.quantity) : '',
       unit: item.unit || 'units',
       minimumStockLevel: item.minimumStockLevel !== undefined && item.minimumStockLevel !== null ? String(item.minimumStockLevel) : '10',
-      supplier: item.supplier || ''
+      maximumStockLevel: item.maximumStockLevel !== undefined && item.maximumStockLevel !== null ? String(item.maximumStockLevel) : '',
+      batchNumber: item.batchNumber || '',
+      expiryDate: item.expiryDate || '',
+      supplier: item.supplier || '',
+      branchId: item.branch?.id ? String(item.branch.id) : (selectedBranch || user?.branchId || '')
     });
     setShowModal(true);
   };
@@ -135,6 +148,7 @@ function InventoryManagement() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const targetBranchId = parseInt(formData.branchId || selectedBranch || user?.branchId || branches[0]?.id, 10);
       const inventoryData = {
         name: formData.name,
         sku: formData.sku || null,
@@ -144,8 +158,11 @@ function InventoryManagement() {
         quantity: parseFloat(formData.quantity) || 0,
         unit: formData.unit,
         minimumStockLevel: parseFloat(formData.minimumStockLevel) || 0,
+        maximumStockLevel: formData.maximumStockLevel ? parseFloat(formData.maximumStockLevel) : null,
+        batchNumber: formData.batchNumber || null,
+        expiryDate: formData.expiryDate || null,
         supplier: formData.supplier,
-        branchId: parseInt(selectedBranch || user?.branchId || 1)
+        branchId: targetBranchId
       };
 
       if (editingItem) {
@@ -193,11 +210,41 @@ function InventoryManagement() {
 
   const dashboardPath = user?.role === 'OWNER' ? '/owner-dashboard' : '/admin-dashboard';
 
+  const filteredInventory = inventory.filter(item => {
+    const matchesSearch = !searchTerm.trim() ||
+      (item.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.sku || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.supplier || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.batchNumber || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = !categoryFilter || item.category === categoryFilter;
+    const status = getStockStatus(item).status;
+    const matchesStock = !stockFilter ||
+      (stockFilter === 'LOW' && status === 'LOW STOCK') ||
+      (stockFilter === 'CRITICAL' && status === 'CRITICAL') ||
+      (stockFilter === 'NORMAL' && status === 'NORMAL');
+    return matchesSearch && matchesCategory && matchesStock;
+  });
+
+  const totalValuation = filteredInventory.reduce((sum, item) => {
+    const qty = Number(item.quantity || 0);
+    const unitCost = Number(item.purchasePrice || item.price || 0);
+    return sum + qty * unitCost;
+  }, 0);
+  const lowStockCount = inventory.filter(i => {
+    const q = Number(i.quantity || 0);
+    const m = Number(i.minimumStockLevel || 0);
+    return q > 0 && q <= m;
+  }).length;
+  const criticalCount = inventory.filter(i => Number(i.quantity || 0) === 0).length;
+
   return (
     <AppShell pageTitle="Inventory Logistics">
       <div className="dashboard-header">
-            <h2>Inventory Management</h2>
             <div>
+              <h2>Inventory Management</h2>
+              <p className="subtitle">Track stock levels, valuation, batch expiry, and stock movements across branches.</p>
+            </div>
+            <div className="header-actions-group">
               <button onClick={() => navigate(dashboardPath)} className="btn btn-secondary">Back to Dashboard</button>
               {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
                 <button onClick={handleCreate} className="btn btn-primary">+ Add Inventory Item</button>
@@ -205,10 +252,33 @@ function InventoryManagement() {
             </div>
           </div>
 
+          <div className="sales-summary">
+            <div className="summary-card">
+              <h3>Tracked Items</h3>
+              <p className="summary-value">{filteredInventory.length}</p>
+              <span className="summary-sub">of {inventory.length} total SKUs</span>
+            </div>
+            <div className="summary-card">
+              <h3>Stock Valuation</h3>
+              <p className="summary-value">₹{totalValuation.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</p>
+              <span className="summary-sub">Based on cost / unit price</span>
+            </div>
+            <div className="summary-card">
+              <h3>Low Stock Alerts</h3>
+              <p className="summary-value" style={{ color: 'var(--warning)' }}>{lowStockCount}</p>
+              <span className="summary-sub">At or below minimum level</span>
+            </div>
+            <div className="summary-card">
+              <h3>Critical / Out of Stock</h3>
+              <p className="summary-value" style={{ color: 'var(--danger)' }}>{criticalCount}</p>
+              <span className="summary-sub">Zero available quantity</span>
+            </div>
+          </div>
+
           <div className="filter-section">
             {user?.role === 'OWNER' && (
               <div className="filter-group">
-                <label>Branch:</label>
+                <label>Branch</label>
                 <select value={selectedBranch} onChange={handleBranchChange}>
                   <option value="">All Branches</option>
                   {branches.map(branch => (
@@ -217,6 +287,34 @@ function InventoryManagement() {
                 </select>
               </div>
             )}
+            <div className="filter-group">
+              <label>Search</label>
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Product, SKU, batch, supplier..."
+              />
+            </div>
+            <div className="filter-group">
+              <label>Category</label>
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="">All Categories</option>
+                <option value="FINISHED_GOOD">Finished Good</option>
+                <option value="RAW_MATERIAL">Raw Material</option>
+                <option value="PRODUCT">Product</option>
+                <option value="SUPPLY">Supply</option>
+              </select>
+            </div>
+            <div className="filter-group">
+              <label>Stock Status</label>
+              <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)}>
+                <option value="">All Statuses</option>
+                <option value="NORMAL">Normal</option>
+                <option value="LOW">Low Stock</option>
+                <option value="CRITICAL">Critical (Zero)</option>
+              </select>
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
@@ -244,34 +342,54 @@ function InventoryManagement() {
                     <tr>
                       <th>Product & SKU</th>
                       <th>Category</th>
-                      <th>Selling Price</th>
+                      <th>Branch</th>
+                      <th>Price / Cost</th>
                       <th>Quantity</th>
-                      <th>Unit</th>
-                      <th>Min Stock</th>
-                      <th>Supplier</th>
+                      <th>Min / Max</th>
+                      <th>Valuation</th>
+                      <th>Supplier & Expiry</th>
                       <th>Status</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {inventory.map(item => {
+                    {filteredInventory.map(item => {
                       const stockStatus = getStockStatus(item);
+                      const valuation = Number(item.quantity || 0) * Number(item.purchasePrice || item.price || 0);
                       return (
                         <tr key={item.id}>
                           <td>
                             <strong>{item.name}</strong>
-                            {item.sku && (
-                              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
-                                SKU: {item.sku}
+                            <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                              {item.sku ? `SKU: ${item.sku}` : 'No SKU'}
+                              {item.batchNumber ? ` · Batch: ${item.batchNumber}` : ''}
+                            </div>
+                          </td>
+                          <td>{item.category}</td>
+                          <td>{item.branch?.name || '—'}</td>
+                          <td>
+                            <div>₹{Number(item.price || 0).toFixed(2)}</div>
+                            {item.purchasePrice > 0 && (
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                Cost: ₹{Number(item.purchasePrice).toFixed(2)}
                               </div>
                             )}
                           </td>
-                          <td>{item.category}</td>
-                          <td>₹{Number(item.price || 0).toFixed(2)}</td>
-                          <td><strong>{item.quantity}</strong></td>
-                          <td>{item.unit}</td>
-                          <td>{item.minimumStockLevel}</td>
-                          <td>{item.supplier || '—'}</td>
+                          <td>
+                            <strong>{item.quantity}</strong> {item.unit}
+                          </td>
+                          <td>
+                            {item.minimumStockLevel} / {item.maximumStockLevel || '—'}
+                          </td>
+                          <td>₹{valuation.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                          <td>
+                            <div>{item.supplier || '—'}</div>
+                            {item.expiryDate && (
+                              <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                                Exp: {item.expiryDate}
+                              </div>
+                            )}
+                          </td>
                           <td>
                             <span className={`status-badge ${stockStatus.color}`}>
                               {stockStatus.status}
@@ -279,7 +397,7 @@ function InventoryManagement() {
                           </td>
                           <td>
                             {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
-                              <div style={{ display: 'inline-flex', gap: '6px' }}>
+                              <div className="table-actions">
                                 <button 
                                   onClick={() => handleStockUpdate(item.id, 10)}
                                   className="btn btn-sm btn-success"
@@ -306,9 +424,9 @@ function InventoryManagement() {
                 </table>
               </div>
 
-              {inventory.length === 0 && (
+              {filteredInventory.length === 0 && (
                 <div className="empty-state">
-                  <p>No inventory items found.</p>
+                  <p>No inventory items found matching your filters.</p>
                 </div>
               )}
             </>
@@ -461,6 +579,36 @@ function InventoryManagement() {
                     />
                   </div>
                   <div className="form-group">
+                    <label>Maximum Stock Level</label>
+                    <input
+                      type="number"
+                      name="maximumStockLevel"
+                      value={formData.maximumStockLevel}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Batch Number</label>
+                    <input
+                      type="text"
+                      name="batchNumber"
+                      value={formData.batchNumber}
+                      onChange={handleInputChange}
+                      placeholder="Optional"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Expiry Date</label>
+                    <input
+                      type="date"
+                      name="expiryDate"
+                      value={formData.expiryDate}
+                      onChange={handleInputChange}
+                    />
+                  </div>
+                  <div className="form-group">
                     <label>Supplier</label>
                     <input
                       type="text"
@@ -469,6 +617,21 @@ function InventoryManagement() {
                       onChange={handleInputChange}
                     />
                   </div>
+                  {user?.role === 'OWNER' && !editingItem && branches.length > 0 && (
+                    <div className="form-group">
+                      <label>Branch *</label>
+                      <select
+                        name="branchId"
+                        value={formData.branchId}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        {branches.map(b => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="form-actions">
                     <button type="button" onClick={() => setShowModal(false)} className="btn btn-secondary">Cancel</button>
                     <button type="submit" className="btn btn-primary">

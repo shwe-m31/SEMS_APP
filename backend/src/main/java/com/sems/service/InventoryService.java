@@ -53,9 +53,23 @@ public class InventoryService {
         return inventoryRepository.findByBranchId(branchId);
     }
 
+    public List<Inventory> getAllAccessibleInventory() {
+        List<Long> branchIds = accessControl.resolveBranches(null).stream()
+                .map(Branch::getId).toList();
+        if (branchIds.isEmpty()) return List.of();
+        return inventoryRepository.findByBranchIdIn(branchIds);
+    }
+
     public List<Inventory> getLowStockItems(Long branchId) {
         accessControl.checkBranch(branchId);
         return inventoryRepository.findByBranchIdAndQuantityLessThanMinimumStockLevel(branchId);
+    }
+
+    public List<Inventory> getAllAccessibleLowStockItems() {
+        List<Long> branchIds = accessControl.resolveBranches(null).stream()
+                .map(Branch::getId).toList();
+        if (branchIds.isEmpty()) return List.of();
+        return inventoryRepository.findLowStockByBranchIdIn(branchIds);
     }
 
     public Inventory getInventoryById(Long id) {
@@ -67,6 +81,13 @@ public class InventoryService {
     public List<InventoryTransaction> getTransactionsByBranch(Long branchId) {
         accessControl.checkBranch(branchId);
         return transactionRepository.findByBranchIdOrderByCreatedAtDesc(branchId);
+    }
+
+    public List<InventoryTransaction> getAllAccessibleTransactions() {
+        List<Long> branchIds = accessControl.resolveBranches(null).stream()
+                .map(Branch::getId).toList();
+        if (branchIds.isEmpty()) return List.of();
+        return transactionRepository.findByBranchIdInOrderByCreatedAtDesc(branchIds);
     }
 
     @Transactional
@@ -151,6 +172,11 @@ public class InventoryService {
 
     @Transactional
     public Inventory updateStock(Long id, BigDecimal quantityChange) {
+        return updateStock(id, quantityChange, null);
+    }
+
+    @Transactional
+    public Inventory updateStock(Long id, BigDecimal quantityChange, String notes) {
         Inventory inventory = requireInventory(id);
         accessControl.checkBranch(inventory.getBranch().getId());
         if (quantityChange == null || quantityChange.compareTo(BigDecimal.ZERO) == 0) {
@@ -174,7 +200,8 @@ public class InventoryService {
         tx.setQuantity(quantityChange.abs());
         tx.setPreviousQuantity(prevQty);
         tx.setNewQuantity(newQuantity);
-        tx.setNotes("Manual stock adjustment: " + (quantityChange.compareTo(BigDecimal.ZERO) >= 0 ? "+" : "") + quantityChange);
+        String defaultNote = "Manual stock adjustment: " + (quantityChange.compareTo(BigDecimal.ZERO) >= 0 ? "+" : "") + quantityChange;
+        tx.setNotes(notes != null && !notes.isBlank() ? notes.trim() : defaultNote);
         tx.setCreatedBy(accessControl.currentUserId());
         transactionRepository.save(tx);
 

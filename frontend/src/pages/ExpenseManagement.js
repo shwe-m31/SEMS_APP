@@ -14,8 +14,13 @@ function ExpenseManagement() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState({
-    category: 'OPERATIONAL',
+    branchId: '',
+    category: 'RENT',
     amount: '',
     description: '',
     expenseDate: new Date().toISOString().split('T')[0]
@@ -30,9 +35,9 @@ function ExpenseManagement() {
 
   const fetchExpenses = async () => {
     try {
-      const branchId = selectedBranch || user?.branchId;
+      const branchId = selectedBranch || user?.branchId || '';
       const response = await expenseAPI.getByBranch(branchId);
-      setExpenses(response.data);
+      setExpenses(response.data || []);
     } catch (error) {
       console.error('Error fetching expenses:', error);
       alert('Failed to fetch expenses');
@@ -54,7 +59,8 @@ function ExpenseManagement() {
   const handleCreate = () => {
     setEditingExpense(null);
     setFormData({
-      category: 'OPERATIONAL',
+      branchId: selectedBranch || user?.branchId || (branches[0]?.id ? String(branches[0].id) : ''),
+      category: 'RENT',
       amount: '',
       description: '',
       expenseDate: new Date().toISOString().split('T')[0]
@@ -65,6 +71,7 @@ function ExpenseManagement() {
   const handleEdit = (expense) => {
     setEditingExpense(expense);
     setFormData({
+      branchId: expense.branch?.id ? String(expense.branch.id) : (selectedBranch || user?.branchId || ''),
       category: expense.category,
       amount: expense.amount,
       description: expense.description,
@@ -89,12 +96,13 @@ function ExpenseManagement() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const targetBranchId = parseInt(formData.branchId || selectedBranch || user?.branchId || branches[0]?.id, 10);
       const expenseData = {
         category: formData.category,
         amount: parseFloat(formData.amount),
         description: formData.description,
         expenseDate: formData.expenseDate,
-        branchId: parseInt(selectedBranch || user?.branchId || 1)
+        branchId: targetBranchId
       };
 
       if (editingExpense) {
@@ -145,20 +153,62 @@ function ExpenseManagement() {
 
   const dashboardPath = user?.role === 'OWNER' ? '/owner-dashboard' : '/admin-dashboard';
 
+  const filteredExpenses = expenses.filter(exp => {
+    const matchesCategory = !categoryFilter || exp.category === categoryFilter;
+    const matchesFrom = !fromDate || (exp.expenseDate && exp.expenseDate >= fromDate);
+    const matchesTo = !toDate || (exp.expenseDate && exp.expenseDate <= toDate);
+    const matchesSearch = !searchTerm.trim() ||
+      (exp.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (exp.category || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (exp.branch?.name || '').toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesCategory && matchesFrom && matchesTo && matchesSearch;
+  });
+
+  const totalAmount = filteredExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const avgAmount = filteredExpenses.length > 0 ? totalAmount / filteredExpenses.length : 0;
+  const categoryTotals = filteredExpenses.reduce((acc, e) => {
+    acc[e.category] = (acc[e.category] || 0) + Number(e.amount || 0);
+    return acc;
+  }, {});
+  const topCategoryEntry = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+
   return (
     <AppShell pageTitle="Expense Ledger">
       <div className="dashboard-header">
-            <h2>Expense Management</h2>
             <div>
+              <h2>Expense Management</h2>
+              <p className="subtitle">Track operating expenses, category breakdowns, and branch-level cost summaries.</p>
+            </div>
+            <div className="header-actions-group">
               <button onClick={() => navigate(dashboardPath)} className="btn btn-secondary">Back to Dashboard</button>
               <button onClick={handleCreate} className="btn btn-primary">+ Add Expense</button>
+            </div>
+          </div>
+
+          <div className="sales-summary">
+            <div className="summary-card">
+              <h3>Total Expenses</h3>
+              <p className="summary-value">₹{totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+              <span className="summary-sub">{filteredExpenses.length} matching entries</span>
+            </div>
+            <div className="summary-card">
+              <h3>Average Expense</h3>
+              <p className="summary-value">₹{avgAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</p>
+              <span className="summary-sub">Per recorded voucher</span>
+            </div>
+            <div className="summary-card">
+              <h3>Top Expense Category</h3>
+              <p className="summary-value" style={{ fontSize: 20 }}>{topCategoryEntry ? topCategoryEntry[0] : '—'}</p>
+              <span className="summary-sub">
+                {topCategoryEntry ? `₹${topCategoryEntry[1].toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : 'No expenses recorded'}
+              </span>
             </div>
           </div>
 
           <div className="filter-section">
             {user?.role === 'OWNER' && (
               <div className="filter-group">
-                <label>Branch:</label>
+                <label>Branch</label>
                 <select value={selectedBranch} onChange={handleBranchChange}>
                   <option value="">All Branches</option>
                   {branches.map(branch => (
@@ -167,6 +217,40 @@ function ExpenseManagement() {
                 </select>
               </div>
             )}
+            <div className="filter-group">
+              <label>Category</label>
+              <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+                <option value="">All Categories</option>
+                <option value="RENT">Rent</option>
+                <option value="ELECTRICITY">Electricity</option>
+                <option value="WATER">Water</option>
+                <option value="SALARY">Employee Salaries</option>
+                <option value="RAW_MATERIALS">Raw Materials</option>
+                <option value="INVENTORY">Inventory Purchase</option>
+                <option value="TRANSPORT">Transportation</option>
+                <option value="MAINTENANCE">Maintenance</option>
+                <option value="PACKAGING">Packaging</option>
+                <option value="MARKETING">Marketing</option>
+                <option value="OTHER">Other Operational</option>
+              </select>
+            </div>
+            <div className="filter-group">
+              <label>From</label>
+              <input type="date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} />
+            </div>
+            <div className="filter-group">
+              <label>To</label>
+              <input type="date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} />
+            </div>
+            <div className="filter-group">
+              <label>Search</label>
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Description or category..."
+              />
+            </div>
           </div>
 
           <div className="table-container">
@@ -174,6 +258,7 @@ function ExpenseManagement() {
               <thead>
                 <tr>
                   <th>ID</th>
+                  <th>Branch</th>
                   <th>Category</th>
                   <th>Amount</th>
                   <th>Date</th>
@@ -182,20 +267,23 @@ function ExpenseManagement() {
                 </tr>
               </thead>
               <tbody>
-                {expenses.map(expense => (
+                {filteredExpenses.map(expense => (
                   <tr key={expense.id}>
-                    <td>{expense.id}</td>
+                    <td><span className="code-pill">#{expense.id}</span></td>
+                    <td>{expense.branch?.name || '—'}</td>
                     <td>
                       <span className={`category-badge ${getCategoryColor(expense.category)}`}>
                         {expense.category}
                       </span>
                     </td>
-                    <td>₹{expense.amount.toFixed(2)}</td>
-                    <td>{new Date(expense.expenseDate).toLocaleDateString()}</td>
-                    <td>{expense.description || '-'}</td>
+                    <td><strong>₹{Number(expense.amount || 0).toFixed(2)}</strong></td>
+                    <td>{expense.expenseDate ? new Date(expense.expenseDate).toLocaleDateString() : '—'}</td>
+                    <td>{expense.description || '—'}</td>
                     <td>
-                      <button onClick={() => handleEdit(expense)} className="btn btn-sm btn-secondary">Edit</button>
-                      <button onClick={() => handleDelete(expense.id)} className="btn btn-sm btn-danger">Delete</button>
+                      <div className="table-actions">
+                        <button onClick={() => handleEdit(expense)} className="btn btn-sm btn-secondary">Edit</button>
+                        <button onClick={() => handleDelete(expense.id)} className="btn btn-sm btn-danger">Delete</button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -203,9 +291,9 @@ function ExpenseManagement() {
             </table>
           </div>
 
-          {expenses.length === 0 && (
+          {filteredExpenses.length === 0 && (
             <div className="empty-state">
-              <p>No expenses found.</p>
+              <p>No expenses found matching your filters.</p>
             </div>
           )}
 
@@ -217,6 +305,21 @@ function ExpenseManagement() {
                   <button onClick={() => setShowModal(false)} className="close-button">&times;</button>
                 </div>
                 <form onSubmit={handleSubmit}>
+                  {user?.role === 'OWNER' && !editingExpense && branches.length > 0 && (
+                    <div className="form-group">
+                      <label>Branch *</label>
+                      <select
+                        name="branchId"
+                        value={formData.branchId}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        {branches.map(b => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="form-group">
                     <label>Category *</label>
                     <select
@@ -225,12 +328,17 @@ function ExpenseManagement() {
                       onChange={handleInputChange}
                       required
                     >
-                      <option value="OPERATIONAL">Operational</option>
-                      <option value="SALARY">Salary</option>
-                      <option value="MAINTENANCE">Maintenance</option>
-                      <option value="UTILITIES">Utilities</option>
                       <option value="RENT">Rent</option>
-                      <option value="OTHER">Other</option>
+                      <option value="ELECTRICITY">Electricity</option>
+                      <option value="WATER">Water</option>
+                      <option value="SALARY">Employee Salaries</option>
+                      <option value="RAW_MATERIALS">Raw Materials</option>
+                      <option value="INVENTORY">Inventory Purchase</option>
+                      <option value="TRANSPORT">Transportation</option>
+                      <option value="MAINTENANCE">Maintenance</option>
+                      <option value="PACKAGING">Packaging</option>
+                      <option value="MARKETING">Marketing</option>
+                      <option value="OTHER">Other Operational</option>
                     </select>
                   </div>
                   <div className="form-group">

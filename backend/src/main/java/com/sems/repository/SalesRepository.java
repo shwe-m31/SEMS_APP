@@ -11,9 +11,11 @@ import java.util.List;
 @Repository
 public interface SalesRepository extends JpaRepository<Sales, Long> {
     List<Sales> findByBranchId(Long branchId);
+    List<Sales> findByBranchIdInOrderBySaleDateDesc(Collection<Long> branchIds);
     List<Sales> findByBranchIdAndSaleDateBetween(Long branchId, LocalDate startDate, LocalDate endDate);
     List<Sales> findBySaleDateBetween(LocalDate startDate, LocalDate endDate);
     List<Sales> findByBranchIdInAndSaleDateBetween(Collection<Long> branchIds, LocalDate startDate, LocalDate endDate);
+    List<Sales> findByBranchIdInAndSaleDateBetweenOrderBySaleDateDesc(Collection<Long> branchIds, LocalDate startDate, LocalDate endDate);
     List<Sales> findByBillId(Long billId);
     void deleteByBillId(Long billId);
 

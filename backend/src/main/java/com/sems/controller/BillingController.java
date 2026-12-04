@@ -25,6 +25,12 @@ public class BillingController {
         this.accessControl = accessControl;
     }
 
+    @GetMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
+    public ResponseEntity<List<Bill>> getAllBills() {
+        return ResponseEntity.ok(billingService.getAllAccessibleBills());
+    }
+
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
     public ResponseEntity<List<Bill>> getBillsByBranch(@PathVariable Long branchId) {

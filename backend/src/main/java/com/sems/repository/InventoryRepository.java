@@ -18,4 +18,7 @@ public interface InventoryRepository extends JpaRepository<Inventory, Long> {
     
     @Query("SELECT i FROM Inventory i WHERE i.branch.id = :branchId AND i.quantity < i.minimumStockLevel")
     List<Inventory> findByBranchIdAndQuantityLessThanMinimumStockLevel(@Param("branchId") Long branchId);
+
+    @Query("SELECT i FROM Inventory i WHERE i.branch.id IN :branchIds AND i.quantity <= i.minimumStockLevel")
+    List<Inventory> findLowStockByBranchIdIn(@Param("branchIds") Collection<Long> branchIds);
 }
