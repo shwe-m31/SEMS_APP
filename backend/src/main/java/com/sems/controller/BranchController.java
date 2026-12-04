@@ -1,6 +1,7 @@
 package com.sems.controller;
 
 import com.sems.entity.Branch;
+import com.sems.security.AccessControlService;
 import com.sems.service.BranchService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,9 +14,11 @@ import java.util.List;
 public class BranchController {
     
     private final BranchService branchService;
+    private final AccessControlService accessControl;
     
-    public BranchController(BranchService branchService) {
+    public BranchController(BranchService branchService, AccessControlService accessControl) {
         this.branchService = branchService;
+        this.accessControl = accessControl;
     }
     
     @GetMapping
@@ -27,6 +30,7 @@ public class BranchController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public ResponseEntity<Branch> getBranchById(@PathVariable Long id) {
+        accessControl.checkBranch(id);
         Branch branch = branchService.getBranchById(id);
         if (branch != null) {
             return ResponseEntity.ok(branch);
@@ -47,6 +51,7 @@ public class BranchController {
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<Branch> updateBranch(@PathVariable Long id, @RequestBody Branch branch) {
+        accessControl.checkBranch(id);
         Branch updatedBranch = branchService.updateBranch(id, branch);
         if (updatedBranch != null) {
             return ResponseEntity.ok(updatedBranch);
@@ -57,6 +62,7 @@ public class BranchController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<Void> deleteBranch(@PathVariable Long id) {
+        accessControl.checkBranch(id);
         branchService.deleteBranch(id);
         return ResponseEntity.ok().build();
     }

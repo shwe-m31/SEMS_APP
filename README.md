@@ -1,335 +1,232 @@
 # SEMS - Smart Enterprise Management System
 
-**Tagline:** Centralized Multi-Branch Workforce & Business Management with AI-Powered Insights
+**Multi-tenant, multi-industry business management for retail MSMEs** — branches, workforce, inventory,
+billing, expenses, logistics, real-time operations, statistical AI insights and professional reports in one platform.
 
-## Overview
+Built with **Spring Boot 3.1.5 + MySQL 8 + React 18**. Existing architecture, pages and design language are preserved;
+the platform has been extended into a fully interconnected, organization-isolated demonstration application.
 
-SEMS is a comprehensive full-stack web application prototype designed for MSMEs and multi-unit businesses to manage operations across multiple branches/business units through a centralized platform. The system supports role-based access for Owners, Admins/Branch Managers, and Workers.
+---
 
-## Technology Stack
+## Demo organizations
 
-### Backend
-- **Java** - Programming language
-- **Spring Boot 3.1.5** - Framework
-- **Spring Security** - Security framework
-- **JWT (io.jsonwebtoken)** - Authentication tokens
-- **Spring Data JPA / Hibernate** - ORM
-- **MySQL** - Database
-- **Maven** - Build tool
+Seven independent businesses are seeded in the same database, each with its own branches, users, products,
+inventory, suppliers, sales history, expenses, tasks, attendance, shifts and logistics:
 
-### Frontend
-- **React 18** - UI library
-- **React Router DOM 6** - Routing
-- **Axios** - HTTP client
-- **Recharts** - Charting library
+| # | Business | Category | City |
+|---|---|---|---|
+| 1 | Hello World Bakery | Bakery | Chennai |
+| 2 | Spice Garden | Restaurant | Coimbatore |
+| 3 | FreshMart | Supermarket | Bengaluru |
+| 4 | Urban Threads | Textile & Clothing | Chennai |
+| 5 | Brew & Bean | Cafe | Hyderabad |
+| 6 | City Electronics | Electronics Retail | Mumbai |
+| 7 | Green Basket | Grocery Store | Pune |
 
-## Project Structure
+Every business has **1 owner, 2 branch admins and 6 workers**, each assigned to a branch, with unique emails,
+employee IDs, BCrypt-hashed passwords and role-appropriate designations.
+
+**Demo password: `Demo@123`** — full account list in [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
+
+> The seeder is idempotent and never duplicates organizations or overwrites existing history.
+> A pre-existing `FreshBake Foods` organization (from the original seed) is left untouched.
+
+---
+
+## Technology stack
+
+**Backend:** Java 17, Spring Boot 3.1.5, Spring Security + JWT, Spring Data JPA/Hibernate, MySQL 8,
+raw Spring WebSocket, Maven.
+**Frontend:** React 18 (Create React App), React Router 6, Axios, Recharts.
+
+## Project structure
 
 ```
 SEMS_APP/
-├── backend/                 # Spring Boot backend
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/sems/
-│   │   │   │   ├── config/        # Configuration classes
-│   │   │   │   ├── controller/    # REST controllers
-│   │   │   │   ├── dto/           # Data transfer objects
-│   │   │   │   ├── entity/        # JPA entities
-│   │   │   │   ├── repository/    # JPA repositories
-│   │   │   │   ├── security/      # Security configuration
-│   │   │   │   └── service/       # Business logic
-│   │   │   └── resources/
-│   │   │       └── application.properties
-│   │   └── test/
-│   └── pom.xml
-├── frontend/                # React frontend
-│   ├── public/
-│   │   └── index.html
-│   ├── src/
-│   │   ├── components/      # Reusable components
-│   │   ├── context/         # React context
-│   │   ├── pages/           # Page components
-│   │   ├── services/        # API services
-│   │   ├── App.js
-│   │   ├── index.js
-│   │   └── index.css
-│   └── package.json
-├── database/                # Database scripts
-│   └── sems_schema.sql
+├── backend/
+│   └── src/main/java/com/sems/
+│       ├── config/        # security, WebSocket, demo seeder
+│       ├── controller/    # REST APIs
+│       ├── entity/        # JPA entities
+│       ├── repository/    # Spring Data repositories
+│       ├── security/      # JWT + AccessControlService (tenant isolation)
+│       ├── service/       # business logic, dashboards, insights, reports
+│       └── realtime/      # authenticated WebSocket hub
+├── frontend/src/
+│   ├── components/        # AppShell and shared UI
+│   ├── context/           # AuthContext, RealtimeContext
+│   ├── pages/             # dashboards, operations, insights, reports
+│   └── services/api.js    # API client
+├── database/
+│   ├── sems_schema.sql            # base schema
+│   ├── migration_v2.sql           # username / branch / category fields
+│   └── migration_v3_multitenant.sql  # tasks workflow, suppliers, inventory/product fields, indexes
+├── DEMO_CREDENTIALS.md
+├── SETUP_AND_DEPLOYMENT.md
 └── README.md
 ```
 
-## Prerequisites
+---
 
-- **Java 17** or higher
-- **Maven 3.6** or higher
-- **Node.js 16** or higher
-- **MySQL 8.0** or higher
-- **Git** (optional)
+## Quick start
 
-## Installation & Setup
+### Prerequisites
 
-### 1. Clone the Repository
+- Java 17+, Maven 3.6+
+- Node.js 18+
+- MySQL 8+
 
-```bash
-git clone <repository-url>
-cd SEMS_APP
-```
+### 1. Database
 
-### 2. Database Setup
-
-#### Install MySQL
-- Download and install MySQL from https://dev.mysql.com/downloads/mysql/
-- Start MySQL service
-
-#### Create Database
-Option 1: Using MySQL Workbench or command line:
 ```sql
 CREATE DATABASE sems_db;
 ```
 
-Option 2: Run the provided schema script:
+Apply the base schema and migrations (or let Hibernate create/update the schema):
+
 ```bash
 mysql -u root -p < database/sems_schema.sql
+mysql -u root -p < database/migration_v2.sql
+mysql -u root -p < database/migration_v3_multitenant.sql
 ```
 
-The schema script includes:
-- All required tables with proper relationships
-- Sample/demo data for testing
-- Default password for demo users: `password123`
+### 2. Backend configuration
 
-### 3. Backend Configuration
+Configuration is environment-driven (`backend/src/main/resources/application.properties`):
 
-#### Update Database Credentials
-Edit `backend/src/main/resources/application.properties`:
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/sems_db
-spring.datasource.username=root
-spring.datasource.password=your_mysql_password
-```
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `jdbc:mysql://localhost:3306/sems_db?...` | JDBC URL |
+| `DATABASE_USERNAME` | `root` | DB user |
+| `DATABASE_PASSWORD` | *(empty)* | DB password — always set this |
+| `JWT_SECRET` | dev-only default | HS512 signing key (override in production) |
+| `PORT` | `8080` | HTTP port |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Allowed SPA origins |
+| `SEMS_DEMO_SEED` | `true` | Set `false` to disable demo seeding |
 
-#### Build and Run Backend
+### 3. Run backend
+
 ```bash
 cd backend
-mvn clean install
 mvn spring-boot:run
 ```
 
-The backend will start on `http://localhost:8080`
+API: `http://localhost:8080/api` · WebSocket: `ws://localhost:8080/ws?token=<JWT>`
 
-### 4. Frontend Setup
+On first start the demo seeder creates the seven businesses with ~90 days of deterministic operational data.
+Set `SEMS_DEMO_SEED=false` (or `sems.demo.seed=false`) to skip seeding.
 
-#### Install Dependencies
+### 4. Run frontend
+
 ```bash
 cd frontend
 npm install
-```
-
-#### Run Frontend
-```bash
 npm start
 ```
 
-The frontend will start on `http://localhost:3000`
-
-## Demo Credentials
-
-The database comes pre-loaded with demo users:
-
-### Owner Account
-- **Email:** owner@sems.com
-- **Password:** password123
-- **Access:** Owner Dashboard, AI Insights
-
-### Admin Accounts
-- **Email:** admin1@sems.com (Branch 1 Manager)
-- **Email:** admin2@sems.com (Branch 2 Manager)
-- **Email:** admin3@sems.com (Branch 3 Manager)
-- **Password:** password123
-- **Access:** Admin Dashboard, AI Insights
-
-### Worker Accounts
-- **Email:** worker1@sems.com through worker15@sems.com
-- **Password:** password123
-- **Access:** Worker Dashboard
-
-## Features
-
-### Core Features
-- **Multi-Branch Management** - Manage multiple business units from one platform
-- **Role-Based Access Control** - Owner, Admin, and Worker roles with specific permissions
-- **Worker Management** - Add, update, and manage workers across branches
-- **Task Allocation** - Assign tasks to workers with priorities and due dates
-- **Attendance Management** - Track worker attendance with status (Present, Absent, Late, Half-Day)
-- **Shift Management** - Create and manage work shifts (Morning, Afternoon, Evening, Night)
-- **Inventory Management** - Track stock levels with low-stock alerts
-- **Billing System** - Generate bills with automatic inventory and sales updates
-- **Expense Tracking** - Record and categorize business expenses
-- **Logistics Management** - Track goods movement between branches
-- **Sales Management** - Monitor sales trends and performance
-
-### AI-Powered Features
-- **Inventory Demand Forecasting** - Predict future inventory needs based on historical data
-- **Sales Trend Prediction** - Forecast sales trends and revenue
-- **Worker Productivity Insights** - Analyze task completion rates and productivity
-- **Anomaly Detection** - Identify unusual patterns in sales, inventory, and operations
-
-## API Endpoints
-
-### Authentication
-- `POST /api/auth/login` - User login
-- `POST /api/auth/register` - User registration
-- `GET /api/auth/me` - Get current user
-
-### Dashboard
-- `GET /api/dashboard/owner` - Owner dashboard data
-- `GET /api/dashboard/admin/{branchId}` - Admin dashboard data
-- `GET /api/dashboard/worker` - Worker dashboard data
-
-### Branch Management
-- `GET /api/branches` - Get all branches
-- `POST /api/branches` - Create new branch
-- `PUT /api/branches/{id}` - Update branch
-- `DELETE /api/branches/{id}` - Delete branch
-
-### Worker Management
-- `GET /api/workers/branch/{branchId}` - Get workers by branch
-- `POST /api/workers` - Create new worker
-- `PUT /api/workers/{id}` - Update worker
-- `DELETE /api/workers/{id}` - Delete worker
-
-### Task Management
-- `GET /api/tasks/branch/{branchId}` - Get tasks by branch
-- `GET /api/tasks/worker/{workerId}` - Get tasks by worker
-- `POST /api/tasks` - Create new task
-- `PUT /api/tasks/{id}` - Update task
-- `DELETE /api/tasks/{id}` - Delete task
-
-### Attendance
-- `GET /api/attendance/worker/{workerId}` - Get worker attendance
-- `POST /api/attendance` - Mark attendance
-- `PUT /api/attendance/{id}` - Update attendance
-
-### Inventory
-- `GET /api/inventory/branch/{branchId}` - Get branch inventory
-- `GET /api/inventory/low-stock/{branchId}` - Get low stock items
-- `POST /api/inventory` - Add inventory item
-- `PUT /api/inventory/{id}` - Update inventory
-- `PATCH /api/inventory/{id}/stock` - Update stock quantity
-
-### Billing
-- `GET /api/billing/branch/{branchId}` - Get branch bills
-- `POST /api/billing` - Create new bill
-
-### Expenses
-- `GET /api/expenses/branch/{branchId}` - Get branch expenses
-- `POST /api/expenses` - Record expense
-- `PUT /api/expenses/{id}` - Update expense
-
-### Logistics
-- `GET /api/logistics/branch/{branchId}` - Get branch logistics
-- `POST /api/logistics` - Create logistics entry
-
-### Sales
-- `GET /api/sales/branch/{branchId}` - Get branch sales
-- `GET /api/sales/total/branch/{branchId}` - Get total sales
-
-### AI Analytics
-- `GET /api/ai/forecast/inventory/{branchId}/{itemName}` - Forecast inventory demand
-- `GET /api/ai/predict/sales/{branchId}` - Predict sales trend
-- `GET /api/ai/analyze/productivity/{branchId}` - Analyze worker productivity
-- `GET /api/ai/detect/anomalies/{branchId}` - Detect anomalies
-- `GET /api/ai/predictions/{branchId}` - Get all predictions
-- `GET /api/ai/anomalies/{branchId}` - Get all anomalies
-
-## Demo Flow
-
-1. **Landing Page** - Visit `http://localhost:3000` to see the landing page
-2. **Registration** - Click "Create New Account" to register as Owner or Worker
-3. **Login** - Use demo credentials or your registered account
-4. **Owner Dashboard** - View organization overview, branch performance, and KPIs
-5. **Admin Dashboard** - Manage branch operations, workers, tasks, and inventory
-6. **Worker Dashboard** - View assigned tasks, mark attendance, and check schedule
-7. **AI Insights** - Navigate to AI Insights to view predictions and anomaly detection
-
-## Supported Industries
-
-SEMS is designed to support multiple industries:
-- 🏪 **Food & Retail** - Bakeries, Tea Shops, Restaurants, Supermarkets
-- 🍽️ **Food Service** - Cafes, Catering Services
-- 🧵 **Textile & Fabric** - Manufacturing units, Garment production
-- 🏭 **Manufacturing** - Production units, Assembly workshops
-- 📦 **Logistics** - Warehouses, Distribution businesses
-- 🏢 **MSMEs** - Other operationally intensive small businesses
-
-## Security Features
-
-- JWT-based authentication
-- Role-based authorization (OWNER, ADMIN, WORKER)
-- Password hashing with BCrypt
-- Protected API endpoints
-- CORS configuration
-- Input validation
-
-## Important Notes
-
-### Prototype Limitations
-- This is a **prototype/academic project** for demonstration purposes
-- AI predictions use simulated algorithms and demo data
-- Confidence levels are not based on actual model evaluation
-- Do not use in production without proper security review and testing
-
-### Data
-- Sample data is pre-loaded for demonstration
-- All demo users have password: `password123`
-- Database can be reset by running the schema script again
-
-## Troubleshooting
-
-### Backend Issues
-- **Port 8080 already in use:** Change `server.port` in `application.properties`
-- **Database connection failed:** Verify MySQL is running and credentials are correct
-- **Build failures:** Run `mvn clean install` to rebuild dependencies
-
-### Frontend Issues
-- **Port 3000 already in use:** React will automatically use the next available port
-- **API connection errors:** Ensure backend is running on port 8080
-- **Dependency issues:** Delete `node_modules` and run `npm install` again
-
-## Development
-
-### Adding New Features
-1. Create entity in `backend/src/main/java/com/sems/entity/`
-2. Create repository in `backend/src/main/java/com/sems/repository/`
-3. Create service in `backend/src/main/java/com/sems/service/`
-4. Create controller in `backend/src/main/java/com/sems/controller/`
-5. Add API methods in `frontend/src/services/api.js`
-6. Create UI components in `frontend/src/pages/` or `frontend/src/components/`
-
-### Database Changes
-- Update `database/sems_schema.sql`
-- Or let Hibernate auto-update with `spring.jpa.hibernate.ddl-auto=update`
-
-## Future Enhancements
-
-- Real-time notifications with WebSocket
-- Advanced reporting with PDF export
-- Mobile app (React Native)
-- Enhanced AI/ML models with actual training
-- Multi-language support
-- Advanced analytics dashboard
-- Integration with payment gateways
-- Barcode/QR code scanning for inventory
-
-## License
-
-This is an academic prototype project. Use for educational purposes only.
-
-## Contact
-
-For questions or issues, please refer to the project documentation or contact the development team.
+Frontend: `http://localhost:3000`. Override the API base with `REACT_APP_API_URL` (default `http://localhost:8080/api`);
+the WebSocket endpoint is derived from it at `/ws`.
 
 ---
 
-**SEMS - Smart Enterprise Management System**  
-*Centralized Multi-Branch Workforce & Business Management with AI-Powered Insights*
+## What the platform does
+
+### Multi-tenant isolation (backend-enforced)
+
+`AccessControlService` derives the organization, branch and worker scope from the JWT principal on every request:
+
+- **Owner** — any branch of their own organization only. Cross-organization branch IDs are rejected.
+- **Admin** — pinned to their assigned branch; a different `branchId` in the request is rejected.
+- **Worker** — own branch, own tasks/attendance/shift only; cannot touch another worker's records.
+
+Controllers never trust client-supplied `organizationId`, `branchId`, `workerId`, task or bill IDs without this check.
+
+### Interconnected workflows
+
+- **Tasks** — create/assign/reassign, accept → in-progress → complete, progress %, completion notes,
+  status history, overdue sweep, notifications and real-time events. Workers cannot change priority, assignment or others' tasks.
+- **Attendance** — worker check-in/check-out, late detection from shift start, duplicate prevention,
+  admin status correction, branch and monthly views; feeds admin/owner dashboards.
+- **Shifts** — morning/afternoon/evening/night assignment per worker with conflict validation.
+- **Inventory** — stock add/remove/adjust/purchase, min/max levels, expiry, batch, supplier, valuation,
+  immutable `inventory_transactions` ledger, low/critical alerts.
+- **Billing & sales** — transactional bill + bill items + sales records + stock deduction + ledger entry +
+  revenue analytics + notifications in one transaction. Bill deletion reverses stock with compensating transactions.
+- **Expenses** — categorized, branch-scoped, dated, with trend analytics.
+- **Logistics** — supplier/branch shipments with status, expected/actual dates, pending/delayed tracking.
+- **Notifications** — role-targeted task, stock, sales, attendance, delivery and anomaly events.
+
+### Real-time
+
+Authenticated raw WebSocket at `/ws?token=<JWT>` (no extra browser dependency, works with the existing CRA build).
+Events are addressed only to authorized users of the relevant organization/branch. The frontend reconnects
+automatically and falls back to periodic API refresh; the database remains the source of truth.
+
+### AI Insights (transparent statistics, not ML)
+
+`InsightsService` computes from real records:
+
+- Sales: daily/weekly/monthly revenue, growth, top/low products, peak periods, branch comparison.
+- Inventory: consumption rate, days-to-depletion, reorder suggestions, fast/slow/overstocked, expiry risk.
+- Workforce: completion rates, average completion time, attendance, late arrivals, overdue tasks by branch.
+- Expenses: category trends, month-over-month increases, share of revenue.
+- Anomalies: sales drops, discount patterns, rapid depletion, expense spikes, delayed logistics — with severity,
+  branch, supporting data, recommended action and review status.
+- Explicit **insufficient-data** messages and clear "actual vs forecast" labelling.
+
+### Reports
+
+Daily/monthly sales, revenue, expense, profitability, inventory, low-stock, attendance, worker productivity,
+task completion and logistics — with date/branch/category filters, summary cards, charts, tables and CSV export
+(UTF-8 BOM so ₹ renders correctly in Excel). PDF export uses the browser print dialog.
+
+### Role dashboards
+
+- **Owner** — revenue, expenses, estimated gross profit, branches, employees, sales, pending tasks, low stock,
+  revenue/expense trend, branch comparison, product performance, alerts, inventory/attendance summaries,
+  date and branch filters.
+- **Admin** — today/month sales, expenses, inventory, low/critical stock, workers present, pending/completed/overdue tasks,
+  worker performance, shift allocation, recent bills, delivery tracking, worker issues, notifications.
+- **Worker** — own tasks with actions, attendance check-in/out, assigned shift, working hours, task history,
+  notifications — no organization financial data or other workers' private records.
+
+---
+
+## Security notes
+
+- BCrypt password hashing; JWT authentication; role-based authorization.
+- No plaintext admin passwords in dashboard payloads. Password reset returns a one-time temporary credential
+  and sets `mustChangePassword`; the UI never displays stored passwords.
+- Input validation, JPA parameter binding (SQL-injection safe), centralized error handling.
+- Dashboard credentials (e.g. `Demo@123`) exist only in the database and documentation — never in frontend code.
+- Set `DATABASE_PASSWORD`, `JWT_SECRET` and `SEMS_DEMO_SEED=false` before any real deployment.
+
+## Tests
+
+```bash
+cd backend
+mvn test
+```
+
+Covers tenant isolation (`AccessControlServiceTest`) and the end-to-end restaurant workflow
+(owner telemetry → admin → worker → order → inventory deduction → issue reporting).
+
+## Database migrations
+
+- `database/migration_v2.sql` — username, password-change flag, branch code/location/category.
+- `database/migration_v3_multitenant.sql` — task workflow columns and history, supplier master, inventory
+  max/expiry/batch/supplier/purchase price, product SKU/barcode/brand/variant/warranty, reporting indexes.
+  Guarded by `information_schema` checks, so re-running is safe.
+
+Hibernate `ddl-auto=update` keeps existing data and adds new columns automatically for development.
+
+## Documentation
+
+- [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md) — every demo account per business, branch and role.
+- [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md) — local setup, seeding, verification scripts and deployment checklist.
+
+## Limitations
+
+- Insights are statistical/rule-based, not a trained ML model; forecasts are clearly labelled.
+- PDF export uses the browser print dialog rather than a server-side PDF renderer.
+- Demo credentials must never be enabled in a production environment.

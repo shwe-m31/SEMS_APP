@@ -35,6 +35,25 @@ public class Product {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    private String sku;
+
+    private String barcode;
+
+    private String brand;
+
+    private String size;
+
+    private String color;
+
+    @Column(name = "warranty_months")
+    private Integer warrantyMonths;
+
+    @Column(name = "serial_tracked")
+    private Boolean serialTracked = false;
+
+    @Column(nullable = false)
+    private Boolean active = true;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

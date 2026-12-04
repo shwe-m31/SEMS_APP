@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { RealtimeProvider } from './context/RealtimeContext';
 import { ThemeProvider } from './context/ThemeContext';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -31,6 +32,7 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
+        <RealtimeProvider>
         <Router>
         <Routes>
           <Route path="/" element={<LandingPage />} />
@@ -198,6 +200,7 @@ function App() {
           />
         </Routes>
       </Router>
+        </RealtimeProvider>
     </AuthProvider>
   </ThemeProvider>
   );

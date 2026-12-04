@@ -24,6 +24,8 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "DATABASE_PASSWORD", matches = ".+",
+        disabledReason = "Set DATABASE_PASSWORD (and a seeded local database) to run the end-to-end workflow test")
 public class RestaurantWorkflowIntegrationTest {
 
     @Autowired
@@ -84,8 +86,8 @@ public class RestaurantWorkflowIntegrationTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> firstAdminMap = (Map<String, Object>) branchesList.get(0).get("admin");
         assertNotNull(firstAdminMap, "First branch should have an assigned admin");
-        assertNotNull(firstAdminMap.get("temporaryPassword"), "Admin password must be present on Owner Dashboard for claim");
-        assertEquals("password123", firstAdminMap.get("temporaryPassword"), "Default seeded password must be claimable");
+        assertFalse(firstAdminMap.containsKey("temporaryPassword"),
+                "Owner dashboard must never expose admin passwords; use the reset endpoint instead");
 
         // Verify Owner can reset Admin password when forgotten (test on Branch 2 admin)
         @SuppressWarnings("unchecked")
@@ -97,13 +99,14 @@ public class RestaurantWorkflowIntegrationTest {
         String newAdminPassword = (String) resetResult.get("temporaryPassword");
         assertTrue(newAdminPassword.length() >= 8, "Reset password should be at least 8 characters");
 
-        // Subsequent dashboard call reflects the newly claimed password
+        // Subsequent dashboard calls still never expose the reset password
         Map<String, Object> refreshedDashboard = dashboardService.getOwnerDashboard();
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> refreshedBranches = (List<Map<String, Object>>) refreshedDashboard.get("branches");
         @SuppressWarnings("unchecked")
         Map<String, Object> refreshedAdmin2Map = (Map<String, Object>) refreshedBranches.get(1).get("admin");
-        assertEquals(newAdminPassword, refreshedAdmin2Map.get("temporaryPassword"), "Owner dashboard must reflect the reset password");
+        assertFalse(refreshedAdmin2Map.containsKey("temporaryPassword"),
+                "Owner dashboard must not echo generated credentials");
 
         // 2. Admin creates a new Worker (Branch 1: A2Z-ERD-001)
         User adminUser = userRepository.findByEmail("admin.erode@atoz.com").orElse(null);
@@ -222,7 +225,7 @@ public class RestaurantWorkflowIntegrationTest {
         mockSecurityContext(adminUser);
         Map<String, Object> adminDashboard = dashboardService.getAdminDashboard();
         assertNotNull(adminDashboard);
-        assertTrue((Long) adminDashboard.get("todayOrders") > 0);
-        assertTrue((Long) adminDashboard.get("openIssues") > 0);
+        assertTrue(((Number) adminDashboard.get("todayOrders")).longValue() > 0);
+        assertTrue(((Number) adminDashboard.get("openIssues")).longValue() > 0);
     }
 }

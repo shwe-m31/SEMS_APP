@@ -36,7 +36,7 @@ export const authAPI = {
 
 // Dashboard API
 export const dashboardAPI = {
-  getOwnerDashboard: () => api.get('/dashboard/owner'),
+  getOwnerDashboard: (params) => api.get('/dashboard/owner', { params }),
   getAdminDashboard: () => api.get('/dashboard/admin'),
   getWorkerDashboard: () => api.get('/dashboard/worker'),
 };
@@ -72,11 +72,17 @@ export const adminAPI = {
 
 // Task API
 export const taskAPI = {
+  getAll: () => api.get('/tasks'),
   getByBranch: (branchId) => api.get(`/tasks/branch/${branchId}`),
   getByWorker: (workerId) => api.get(`/tasks/worker/${workerId}`),
   getById: (id) => api.get(`/tasks/${id}`),
+  getHistory: (id) => api.get(`/tasks/${id}/history`),
   create: (taskData) => api.post('/tasks', taskData),
   update: (id, task) => api.put(`/tasks/${id}`, task),
+  accept: (id) => api.post(`/tasks/${id}/accept`),
+  updateProgress: (id, data) => api.post(`/tasks/${id}/progress`, data),
+  complete: (id, data) => api.post(`/tasks/${id}/complete`, data),
+  reassign: (id, workerId) => api.put(`/tasks/${id}/assign`, { workerId }),
   delete: (id) => api.delete(`/tasks/${id}`),
 };
 
@@ -84,7 +90,11 @@ export const taskAPI = {
 export const attendanceAPI = {
   getByWorker: (workerId) => api.get(`/attendance/worker/${workerId}`),
   getByBranchAndDate: (branchId, date) => api.get(`/attendance/branch/${branchId}/${date}`),
+  getByBranchRange: (branchId, from, to) =>
+    api.get(`/attendance/branch/${branchId}/range`, { params: { from, to } }),
   mark: (attendanceData) => api.post('/attendance', attendanceData),
+  checkIn: () => api.post('/attendance/check-in'),
+  checkOut: () => api.post('/attendance/check-out'),
   update: (id, attendanceData) => api.put(`/attendance/${id}`, attendanceData),
 };
 
@@ -105,6 +115,7 @@ export const inventoryAPI = {
   create: (inventoryData) => api.post('/inventory', inventoryData),
   update: (id, inventory) => api.put(`/inventory/${id}`, inventory),
   updateStock: (id, stockData) => api.patch(`/inventory/${id}/stock`, stockData),
+  getTransactions: (branchId) => api.get(`/inventory/transactions/branch/${branchId}`),
   delete: (id) => api.delete(`/inventory/${id}`),
 };
 
@@ -131,6 +142,8 @@ export const logisticsAPI = {
   getById: (id) => api.get(`/logistics/${id}`),
   create: (logisticsData) => api.post('/logistics', logisticsData),
   update: (id, logistics) => api.put(`/logistics/${id}`, logistics),
+  dispatch: (id) => api.post(`/logistics/${id}/dispatch`),
+  receive: (id) => api.post(`/logistics/${id}/receive`),
   delete: (id) => api.delete(`/logistics/${id}`),
 };
 
@@ -152,6 +165,14 @@ export const aiAPI = {
   getPredictions: (branchId) => api.get(`/ai/predictions/${branchId}`),
   getAnomalies: (branchId) => api.get(`/ai/anomalies/${branchId}`),
   updateAnomalyStatus: (id, status) => api.put(`/ai/anomalies/${id}/status`, { status }),
+  getInsights: (params) => api.get('/ai/insights', { params }),
+};
+
+// Business reports API
+export const reportsAPI = {
+  catalog: () => api.get('/reports/catalog'),
+  get: (params) => api.get('/reports', { params }),
+  exportCsv: (params) => api.get('/reports/export', { params, responseType: 'blob' }),
 };
 
 // Notification API

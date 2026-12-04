@@ -1,9 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { workerAPI } from '../services/api';
 import AppShell from '../components/AppShell';
 import './Dashboard.css';
+
+const SHOP_CATEGORIES = [
+  { value: 'SALES_ASSISTANT', label: 'Sales Assistant (Default)' },
+  { value: 'SALES_EXECUTIVE', label: 'Sales Executive' },
+  { value: 'STORE_ASSISTANT', label: 'Store Assistant' },
+  { value: 'STOCK_ASSISTANT', label: 'Stock Assistant' },
+  { value: 'INVENTORY_ASSISTANT', label: 'Inventory Assistant' },
+  { value: 'CASHIER', label: 'Cashier' },
+  { value: 'DELIVERY_WORKER', label: 'Delivery Worker' },
+  { value: 'CUSTOMER_SERVICE_ASSISTANT', label: 'Customer Service Assistant' },
+  { value: 'GENERAL_SHOP_WORKER', label: 'General Shop Worker' },
+];
 
 const RESTAURANT_CATEGORIES = [
   { value: 'CHEF', label: 'Chef' },
@@ -17,7 +28,6 @@ const RESTAURANT_CATEGORIES = [
 
 function WorkerManagement() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -26,13 +36,18 @@ function WorkerManagement() {
   const [copiedField, setCopiedField] = useState(null);
   const [branchId, setBranchId] = useState(user?.branchId);
 
+  const isShop = !user?.category || user?.category === 'SHOPS' || user?.category === 'RETAIL' || user?.category === 'STORES' ||
+    (user?.category && user.category !== 'RESTAURANTS' && user.category !== 'RESTAURANT');
+  const availableRoles = isShop ? SHOP_CATEGORIES : RESTAURANT_CATEGORIES;
+  const defaultDesignation = isShop ? 'SALES_ASSISTANT' : 'CHEF';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
     dateOfBirth: '',
     gender: 'MALE',
-    designation: 'CHEF',
+    designation: isShop ? 'SALES_ASSISTANT' : 'CHEF',
     salary: '22000',
     hireDate: new Date().toISOString().split('T')[0],
     status: 'ACTIVE'
@@ -64,7 +79,7 @@ function WorkerManagement() {
       phone: '',
       dateOfBirth: '',
       gender: 'MALE',
-      designation: 'CHEF',
+      designation: defaultDesignation,
       salary: '22000',
       hireDate: new Date().toISOString().split('T')[0],
       status: 'ACTIVE'
@@ -307,7 +322,7 @@ function WorkerManagement() {
                     onChange={handleInputChange}
                     required
                   >
-                    {RESTAURANT_CATEGORIES.map(cat => (
+                    {availableRoles.map(cat => (
                       <option key={cat.value} value={cat.value}>{cat.label}</option>
                     ))}
                   </select>

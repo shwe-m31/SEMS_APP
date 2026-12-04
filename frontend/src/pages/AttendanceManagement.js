@@ -49,6 +49,10 @@ function AttendanceManagement() {
   const fetchWorkers = async () => {
     try {
       const branchId = selectedBranch || user?.branchId;
+      if (!branchId) {
+        setWorkers([]);
+        return;
+      }
       const response = await workerAPI.getByBranch(branchId);
       setWorkers(response.data);
     } catch (error) {
@@ -60,6 +64,9 @@ function AttendanceManagement() {
     try {
       const response = await branchAPI.getAll();
       setBranches(response.data);
+      if (!user?.branchId && response.data?.length > 0) {
+        setSelectedBranch(String(response.data[0].id));
+      }
     } catch (error) {
       console.error('Error fetching branches:', error);
     }
@@ -81,6 +88,26 @@ function AttendanceManagement() {
     } catch (error) {
       console.error('Error marking attendance:', error);
       alert('Failed to mark attendance');
+    } finally {
+      setMarkingAttendance(false);
+    }
+  };
+
+  const handleWorkerCheck = async () => {
+    setMarkingAttendance(true);
+    try {
+      const todayRecord = attendance.find(record => record.date === new Date().toISOString().split('T')[0]);
+      if (!todayRecord || !todayRecord.checkInTime) {
+        await attendanceAPI.checkIn();
+      } else if (!todayRecord.checkOutTime) {
+        await attendanceAPI.checkOut();
+      } else {
+        alert('Attendance is already complete for today.');
+        return;
+      }
+      fetchAttendance();
+    } catch (error) {
+      alert('Attendance update failed: ' + (error.response?.data?.message || error.message));
     } finally {
       setMarkingAttendance(false);
     }
@@ -126,6 +153,7 @@ function AttendanceManagement() {
 
   const dashboardPath = user?.role === 'OWNER' ? '/owner-dashboard' : 
                         user?.role === 'ADMIN' ? '/admin-dashboard' : '/worker-dashboard';
+  const todayRecord = attendance.find(record => record.date === new Date().toISOString().split('T')[0]);
 
   return (
     <AppShell pageTitle="Attendance Telemetry">
@@ -162,38 +190,62 @@ function AttendanceManagement() {
             <div className="worker-attendance-section">
               <div className="attendance-card">
                 <h3>My Attendance</h3>
-                {attendance.length > 0 ? (
+                {todayRecord ? (
                   <div className="attendance-details">
                     <div className="detail-row">
                       <span>Date:</span>
-                      <span>{attendance[0].date}</span>
+                      <span>{todayRecord.date}</span>
                     </div>
                     <div className="detail-row">
                       <span>Check In:</span>
-                      <span>{attendance[0].checkInTime || 'Not checked in'}</span>
+                      <span>{todayRecord.checkInTime || 'Not checked in'}</span>
                     </div>
                     <div className="detail-row">
                       <span>Check Out:</span>
-                      <span>{attendance[0].checkOutTime || 'Not checked out'}</span>
+                      <span>{todayRecord.checkOutTime || 'Not checked out'}</span>
                     </div>
                     <div className="detail-row">
                       <span>Status:</span>
-                      <span className={`status-badge ${getStatusColor(attendance[0].status)}`}>
-                        {attendance[0].status}
+                      <span className={`status-badge ${getStatusColor(todayRecord.status)}`}>
+                        {todayRecord.status}
                       </span>
                     </div>
                   </div>
                 ) : (
-                  <p>No attendance record for this date.</p>
+                  <p>No attendance record for today yet.</p>
                 )}
                 <button
-                  onClick={() => handleMarkAttendance(user.workerId)}
-                  disabled={markingAttendance}
+                  onClick={handleWorkerCheck}
+                  disabled={markingAttendance || Boolean(todayRecord?.checkOutTime)}
                   className="btn btn-primary"
                 >
-                  {markingAttendance ? 'Marking...' : 'Mark Attendance'}
+                  {markingAttendance
+                    ? 'Updating...'
+                    : (!todayRecord?.checkInTime
+                        ? 'Check In'
+                        : (!todayRecord?.checkOutTime ? 'Check Out' : 'Attendance Complete'))}
                 </button>
               </div>
+              {attendance.length > 0 && (
+                <div className="table-container" style={{ marginTop: 16 }}>
+                  <h3>My Attendance History</h3>
+                  <table className="data-table">
+                    <thead>
+                      <tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                      {attendance.map(record => (
+                        <tr key={record.id}>
+                          <td>{record.date}</td>
+                          <td>{record.checkInTime || '-'}</td>
+                          <td>{record.checkOutTime || '-'}</td>
+                          <td><span className={`status-badge ${getStatusColor(record.status)}`}>{record.status}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           ) : (
             <div className="table-container">

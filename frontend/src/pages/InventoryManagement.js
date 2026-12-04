@@ -14,12 +14,18 @@ function InventoryManagement() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [activeTab, setActiveTab] = useState('inventory');
+  const [transactions, setTransactions] = useState([]);
+  const [loadingTx, setLoadingTx] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
+    sku: '',
     category: 'PRODUCT',
+    price: '',
+    purchasePrice: '',
     quantity: '',
-    unit: '',
-    minimumStockLevel: '',
+    unit: 'units',
+    minimumStockLevel: '10',
     supplier: ''
   });
 
@@ -28,7 +34,25 @@ function InventoryManagement() {
       fetchBranches();
     }
     fetchInventory();
-  }, [selectedBranch, user]);
+    if (activeTab === 'transactions') {
+      fetchTransactions();
+    }
+  }, [selectedBranch, user, activeTab]);
+
+  const fetchTransactions = async () => {
+    setLoadingTx(true);
+    try {
+      const branchId = selectedBranch || user?.branchId;
+      if (branchId) {
+        const response = await inventoryAPI.getTransactions(branchId);
+        setTransactions(response.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching inventory transactions:', error);
+    } finally {
+      setLoadingTx(false);
+    }
+  };
 
   const fetchInventory = async () => {
     try {
@@ -52,15 +76,17 @@ function InventoryManagement() {
     }
   };
 
-
   const handleCreate = () => {
     setEditingItem(null);
     setFormData({
       name: '',
+      sku: '',
       category: 'PRODUCT',
+      price: '',
+      purchasePrice: '',
       quantity: '',
-      unit: '',
-      minimumStockLevel: '',
+      unit: 'units',
+      minimumStockLevel: '10',
       supplier: ''
     });
     setShowModal(true);
@@ -69,12 +95,15 @@ function InventoryManagement() {
   const handleEdit = (item) => {
     setEditingItem(item);
     setFormData({
-      name: item.name,
-      category: item.category,
-      quantity: item.quantity,
-      unit: item.unit,
-      minimumStockLevel: item.minimumStockLevel,
-      supplier: item.supplier
+      name: item.name || '',
+      sku: item.sku || '',
+      category: item.category || 'PRODUCT',
+      price: item.price !== undefined && item.price !== null ? String(item.price) : '',
+      purchasePrice: item.purchasePrice !== undefined && item.purchasePrice !== null ? String(item.purchasePrice) : '',
+      quantity: item.quantity !== undefined && item.quantity !== null ? String(item.quantity) : '',
+      unit: item.unit || 'units',
+      minimumStockLevel: item.minimumStockLevel !== undefined && item.minimumStockLevel !== null ? String(item.minimumStockLevel) : '10',
+      supplier: item.supplier || ''
     });
     setShowModal(true);
   };
@@ -108,10 +137,13 @@ function InventoryManagement() {
     try {
       const inventoryData = {
         name: formData.name,
+        sku: formData.sku || null,
         category: formData.category,
-        quantity: parseFloat(formData.quantity),
+        price: parseFloat(formData.price) || 0,
+        purchasePrice: parseFloat(formData.purchasePrice) || 0,
+        quantity: parseFloat(formData.quantity) || 0,
         unit: formData.unit,
-        minimumStockLevel: parseFloat(formData.minimumStockLevel),
+        minimumStockLevel: parseFloat(formData.minimumStockLevel) || 0,
         supplier: formData.supplier,
         branchId: parseInt(selectedBranch || user?.branchId || 1)
       };
@@ -187,70 +219,143 @@ function InventoryManagement() {
             )}
           </div>
 
-          <div className="table-container">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Quantity</th>
-                  <th>Unit</th>
-                  <th>Min Stock</th>
-                  <th>Supplier</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inventory.map(item => {
-                  const stockStatus = getStockStatus(item);
-                  return (
-                    <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td>{item.name}</td>
-                      <td>{item.category}</td>
-                      <td>{item.quantity}</td>
-                      <td>{item.unit}</td>
-                      <td>{item.minimumStockLevel}</td>
-                      <td>{item.supplier || '-'}</td>
-                      <td>
-                        <span className={`status-badge ${stockStatus.color}`}>
-                          {stockStatus.status}
-                        </span>
-                      </td>
-                      <td>
-                        {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
-                          <>
-                            <button 
-                              onClick={() => handleStockUpdate(item.id, 10)}
-                              className="btn btn-sm btn-success"
-                              title="Add Stock"
-                            >
-                              +10
-                            </button>
-                            <button 
-                              onClick={() => handleStockUpdate(item.id, -10)}
-                              className="btn btn-sm btn-warning"
-                              title="Remove Stock"
-                            >
-                              -10
-                            </button>
-                            <button onClick={() => handleEdit(item)} className="btn btn-sm btn-secondary">Edit</button>
-                            <button onClick={() => handleDelete(item.id)} className="btn btn-sm btn-danger">Delete</button>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setActiveTab('inventory')}
+              className={`btn btn-sm ${activeTab === 'inventory' ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              Current Stock ({inventory.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('transactions')}
+              className={`btn btn-sm ${activeTab === 'transactions' ? 'btn-primary' : 'btn-secondary'}`}
+            >
+              Stock Movement History {transactions.length > 0 ? `(${transactions.length})` : ''}
+            </button>
           </div>
 
-          {inventory.length === 0 && (
-            <div className="empty-state">
-              <p>No inventory items found.</p>
+          {activeTab === 'inventory' ? (
+            <>
+              <div className="table-container">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product & SKU</th>
+                      <th>Category</th>
+                      <th>Selling Price</th>
+                      <th>Quantity</th>
+                      <th>Unit</th>
+                      <th>Min Stock</th>
+                      <th>Supplier</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {inventory.map(item => {
+                      const stockStatus = getStockStatus(item);
+                      return (
+                        <tr key={item.id}>
+                          <td>
+                            <strong>{item.name}</strong>
+                            {item.sku && (
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                                SKU: {item.sku}
+                              </div>
+                            )}
+                          </td>
+                          <td>{item.category}</td>
+                          <td>₹{Number(item.price || 0).toFixed(2)}</td>
+                          <td><strong>{item.quantity}</strong></td>
+                          <td>{item.unit}</td>
+                          <td>{item.minimumStockLevel}</td>
+                          <td>{item.supplier || '—'}</td>
+                          <td>
+                            <span className={`status-badge ${stockStatus.color}`}>
+                              {stockStatus.status}
+                            </span>
+                          </td>
+                          <td>
+                            {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
+                              <div style={{ display: 'inline-flex', gap: '6px' }}>
+                                <button 
+                                  onClick={() => handleStockUpdate(item.id, 10)}
+                                  className="btn btn-sm btn-success"
+                                  title="Add Stock"
+                                >
+                                  +10
+                                </button>
+                                <button 
+                                  onClick={() => handleStockUpdate(item.id, -10)}
+                                  className="btn btn-sm btn-warning"
+                                  title="Remove Stock"
+                                >
+                                  -10
+                                </button>
+                                <button onClick={() => handleEdit(item)} className="btn btn-sm btn-secondary">Edit</button>
+                                <button onClick={() => handleDelete(item.id)} className="btn btn-sm btn-danger">Delete</button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {inventory.length === 0 && (
+                <div className="empty-state">
+                  <p>No inventory items found.</p>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="table-container">
+              {loadingTx ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading stock transactions...</div>
+              ) : transactions.length === 0 ? (
+                <div className="empty-state">
+                  <p>No stock movement transactions recorded yet.</p>
+                </div>
+              ) : (
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Date & Time</th>
+                      <th>Product</th>
+                      <th>Type</th>
+                      <th>Quantity Changed</th>
+                      <th>Stock Before</th>
+                      <th>Stock After</th>
+                      <th>Audit Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {transactions.map(tx => (
+                      <tr key={tx.id}>
+                        <td>#{tx.id}</td>
+                        <td style={{ fontSize: '12px' }}>
+                          {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : '—'}
+                        </td>
+                        <td><strong>{tx.inventory?.name || 'Item #' + tx.inventory?.id}</strong></td>
+                        <td>
+                          <span className={`badge ${tx.transactionType === 'ADD' ? 'badge-success' : tx.transactionType === 'REMOVE' ? 'badge-warning' : 'badge-info'}`}>
+                            {tx.transactionType}
+                          </span>
+                        </td>
+                        <td><strong>{tx.quantity}</strong></td>
+                        <td>{tx.previousQuantity != null ? tx.previousQuantity : '—'}</td>
+                        <td>{tx.newQuantity != null ? tx.newQuantity : '—'}</td>
+                        <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>{tx.notes || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
 
@@ -269,7 +374,18 @@ function InventoryManagement() {
                       name="name"
                       value={formData.name}
                       onChange={handleInputChange}
+                      placeholder="e.g., Bread Sliced 400g"
                       required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>SKU / Barcode</label>
+                    <input
+                      type="text"
+                      name="sku"
+                      value={formData.sku}
+                      onChange={handleInputChange}
+                      placeholder="e.g., SKU-BRD-001"
                     />
                   </div>
                   <div className="form-group">
@@ -285,6 +401,31 @@ function InventoryManagement() {
                       <option value="FINISHED_GOOD">Finished Good</option>
                       <option value="SUPPLY">Supply</option>
                     </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Selling Price (₹) *</label>
+                    <input
+                      type="number"
+                      name="price"
+                      value={formData.price}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Purchase / Cost Price (₹)</label>
+                    <input
+                      type="number"
+                      name="purchasePrice"
+                      value={formData.purchasePrice}
+                      onChange={handleInputChange}
+                      step="0.01"
+                      min="0"
+                      placeholder="0.00"
+                    />
                   </div>
                   <div className="form-group">
                     <label>Quantity *</label>

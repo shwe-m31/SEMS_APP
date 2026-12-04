@@ -96,6 +96,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/public/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/").permitAll()
+                // The realtime handshake authenticates with the JWT in its query string
+                // inside RealtimeHub, so the HTTP filter chain must let it through.
+                .requestMatchers("/ws", "/ws/**").permitAll()
                 .anyRequest().authenticated()
             );
         

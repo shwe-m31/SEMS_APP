@@ -1,9 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { dashboardAPI, attendanceAPI, restaurantAPI } from '../services/api';
+import { useRealtimeRefresh } from '../context/RealtimeContext';
+import { dashboardAPI, attendanceAPI, restaurantAPI, taskAPI } from '../services/api';
 import AppShell from '../components/AppShell';
 import './Dashboard.css';
+
+const WORKER_DASHBOARD_EVENTS = [
+  'TASK_ASSIGNED',
+  'TASK_UPDATED',
+  'TASK_COMPLETED',
+  'TASK_OVERDUE',
+  'ATTENDANCE_UPDATED',
+  'INVENTORY_UPDATED',
+  'NOTIFICATION',
+];
 
 function WorkerDashboard() {
   const { user } = useAuth();
@@ -13,11 +24,17 @@ function WorkerDashboard() {
   const [markingAttendance, setMarkingAttendance] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
 
+  // Shop Worker State: Task Actions & Stock Quick Lookup
+  const [updatingTaskId, setUpdatingTaskId] = useState(null);
+  const [stockSearch, setStockSearch] = useState('');
+  const [stockCategoryFilter, setStockCategoryFilter] = useState('ALL');
+  const [taskFilter, setTaskFilter] = useState('ALL');
+
   // Issue Reporting Modal State
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [reportingIssue, setReportingIssue] = useState(false);
   const [issueForm, setIssueForm] = useState({
-    category: 'EQUIPMENT_MALFUNCTION',
+    category: 'DAMAGED_PRODUCT',
     description: ''
   });
 
@@ -41,6 +58,8 @@ function WorkerDashboard() {
     fetchDashboardData();
   }, []);
 
+  useRealtimeRefresh(WORKER_DASHBOARD_EVENTS, () => fetchDashboardData());
+
   const fetchDashboardData = async () => {
     try {
       const response = await dashboardAPI.getWorkerDashboard();
@@ -55,14 +74,17 @@ function WorkerDashboard() {
   const handleMarkAttendance = async () => {
     setMarkingAttendance(true);
     try {
-      await attendanceAPI.mark({
-        workerId: dashboardData?.worker?.id,
-        branchId: dashboardData?.worker?.branch?.id,
-        checkInTime: new Date().toTimeString().split(' ')[0],
-        status: 'PRESENT'
-      });
-      alert('Attendance recorded successfully.');
-      fetchDashboardData();
+      const record = dashboardData?.todayAttendance;
+      if (!record || !record.checkInTime) {
+        await attendanceAPI.checkIn();
+        alert('Checked in successfully.');
+      } else if (!record.checkOutTime) {
+        await attendanceAPI.checkOut();
+        alert('Checked out successfully.');
+      } else {
+        alert(`Attendance already completed today (${record.checkInTime} - ${record.checkOutTime}).`);
+      }
+      await fetchDashboardData();
     } catch (error) {
       alert('Failed to record attendance: ' + (error.response?.data?.message || error.message));
     } finally {
@@ -229,6 +251,28 @@ function WorkerDashboard() {
     }
   };
 
+  // Task status update for assigned duties
+  const handleUpdateTaskStatus = async (task, newStatus) => {
+    setUpdatingTaskId(task.id);
+    try {
+      if (newStatus === 'IN_PROGRESS') {
+        await taskAPI.accept(task.id);
+      } else if (newStatus === 'COMPLETED') {
+        const notes = window.prompt('Add a short completion note (optional):', '');
+        if (notes === null) {
+          setUpdatingTaskId(null);
+          return;
+        }
+        await taskAPI.complete(task.id, { completionNotes: notes });
+      }
+      await fetchDashboardData();
+    } catch (error) {
+      alert('Failed to update task status: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
   if (loading) {
     return (
       <AppShell pageTitle="Operational Specialist Console">
@@ -241,6 +285,35 @@ function WorkerDashboard() {
   const isAttendanceMarked = Boolean(dashboardData?.todayAttendance);
   const designation = (worker?.designation || user?.designation || '').toUpperCase();
   const designationLabel = worker?.designationLabel || designation;
+
+  const isShop = Boolean(
+    dashboardData?.isShop ||
+    user?.category === 'SHOPS' ||
+    worker?.branch?.category === 'SHOPS' ||
+    ['SALES_ASSISTANT', 'SALES_EXECUTIVE', 'STORE_ASSISTANT', 'STOCK_ASSISTANT', 'INVENTORY_ASSISTANT', 'CUSTOMER_SERVICE_ASSISTANT', 'GENERAL_SHOP_WORKER'].includes(designation)
+  );
+
+  const todayShift = dashboardData?.todayShift;
+  const shiftText = todayShift
+    ? `${todayShift.name || 'Shift'} (${todayShift.startTime || '09:00'} - ${todayShift.endTime || '18:00'})`
+    : (isShop ? 'Standard Retail Shift (09:00 - 18:00)' : 'Standard Shift (06:00 - 15:00)');
+
+  const inventoryItems = dashboardData?.branchInventory || [];
+  const inventoryCategories = Array.from(new Set(inventoryItems.map(i => i.category).filter(Boolean)));
+  const filteredInventory = inventoryItems.filter(item => {
+    const matchesSearch = !stockSearch.trim() || 
+      (item.itemName && item.itemName.toLowerCase().includes(stockSearch.toLowerCase())) ||
+      (item.sku && item.sku.toLowerCase().includes(stockSearch.toLowerCase())) ||
+      (item.category && item.category.toLowerCase().includes(stockSearch.toLowerCase()));
+    const matchesCategory = stockCategoryFilter === 'ALL' || item.category === stockCategoryFilter;
+    return matchesSearch && matchesCategory;
+  });
+
+  const tasks = dashboardData?.taskList || [];
+  const filteredTasks = tasks.filter(t => {
+    if (taskFilter === 'ALL') return true;
+    return t.status === taskFilter;
+  });
 
   return (
     <AppShell pageTitle={`${designationLabel || 'Field Specialist'} Console`}>
@@ -279,19 +352,343 @@ function WorkerDashboard() {
             </span>
           </div>
           <div style={{ display: 'flex', gap: '16px', fontSize: '13px' }}>
-            <span>Shift: <strong>Standard Shift (06:00 - 15:00)</strong></span>
+            <span>Shift: <strong>{shiftText}</strong></span>
             <span>Status: <strong style={{ color: isAttendanceMarked ? 'var(--success)' : 'var(--warning)' }}>
               {isAttendanceMarked ? 'On Shift' : 'Check-In Required'}
             </strong></span>
           </div>
         </div>
 
+        {/* ============================================================= */}
+        {/* SHOP WORKER CONSOLE: SALES ASSISTANT / CASHIER / STOCK / FLOOR */}
+        {/* ============================================================= */}
+        {isShop && (
+          <>
+            {/* Operational Duty KPIs (Strictly Operational - Zero Financials) */}
+            <div className="kpi-grid" style={{ marginBottom: '24px' }}>
+              <div className="kpi-card">
+                <div className="kpi-content">
+                  <h3>Assigned Operational Duties</h3>
+                  <p className="kpi-value">{dashboardData?.assignedTasks || tasks.length || 0}</p>
+                  <span className="kpi-meta-sub">Special assignments from Admin</span>
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-content">
+                  <h3>Pending Duties</h3>
+                  <p className="kpi-value" style={{ color: (dashboardData?.pendingTasks || 0) > 0 ? 'var(--warning)' : 'var(--text-primary)' }}>
+                    {dashboardData?.pendingTasks || 0}
+                  </p>
+                  <span className="kpi-meta-sub">Action required today</span>
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-content">
+                  <h3>Completed Duties</h3>
+                  <p className="kpi-value" style={{ color: 'var(--success)' }}>
+                    {dashboardData?.completedTasks || 0}
+                  </p>
+                  <span className="kpi-meta-sub">Resolved during current shift</span>
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-content">
+                  <h3>Shift Attendance</h3>
+                  <p className="kpi-value" style={{ color: isAttendanceMarked ? 'var(--success)' : 'var(--warning)', fontSize: '20px' }}>
+                    {isAttendanceMarked ? 'Present' : 'Not Checked In'}
+                  </p>
+                  <span className="kpi-meta-sub">{shiftText}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 1. ASSIGNED SPECIAL DUTIES & TASKS */}
+            <div className="section">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3>Assigned Special Duties & Tasks</h3>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    Special assignments delegated by Branch Admin (e.g., aisle restocking, cycle counting, shelf audits). Routine customer assistance is recorded at POS.
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <select
+                    value={taskFilter}
+                    onChange={e => setTaskFilter(e.target.value)}
+                    style={{ padding: '6px 12px', fontSize: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
+                  >
+                    <option value="ALL">All Statuses ({tasks.length})</option>
+                    <option value="PENDING">Pending Only</option>
+                    <option value="IN_PROGRESS">In Progress Only</option>
+                    <option value="COMPLETED">Completed Only</option>
+                  </select>
+                  <button onClick={fetchDashboardData} className="btn btn-secondary btn-sm">
+                    Refresh Tasks
+                  </button>
+                </div>
+              </div>
+
+              {filteredTasks.length === 0 ? (
+                <div className="empty-state">
+                  <p>
+                    {taskFilter === 'ALL'
+                      ? 'No special operational tasks currently assigned. Attend to walk-in customers and maintain shelf displays.'
+                      : `No tasks found matching "${taskFilter}".`}
+                  </p>
+                </div>
+              ) : (
+                <div className="table-container">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Task Assignment</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Current Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredTasks.map(task => {
+                        const isPending = task.status === 'PENDING';
+                        const isInProgress = task.status === 'IN_PROGRESS';
+                        const isCompleted = task.status === 'COMPLETED';
+
+                        return (
+                          <tr key={task.id}>
+                            <td>
+                              <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: '2px' }}>
+                                {task.title}
+                              </div>
+                              {task.description && (
+                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', maxWidth: '420px', lineHeight: 1.4 }}>
+                                  {task.description}
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <span className={`status-badge ${task.priority === 'HIGH' || task.priority === 'URGENT' ? 'inactive' : task.priority === 'MEDIUM' ? 'pending' : 'active'}`}>
+                                {task.priority || 'MEDIUM'}
+                              </span>
+                            </td>
+                            <td>
+                              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                                {task.dueDate || 'Today'}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`status-badge ${isCompleted ? 'completed' : isInProgress ? 'in-progress' : 'pending'}`}>
+                                {task.status || 'PENDING'}
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                {isPending && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateTaskStatus(task, 'IN_PROGRESS')}
+                                    disabled={updatingTaskId === task.id}
+                                    className="btn btn-sm btn-primary"
+                                    style={{ fontSize: '11px', padding: '4px 10px' }}
+                                  >
+                                    {updatingTaskId === task.id ? 'Updating...' : 'Start Task'}
+                                  </button>
+                                )}
+                                {isInProgress && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdateTaskStatus(task, 'COMPLETED')}
+                                    disabled={updatingTaskId === task.id}
+                                    className="btn btn-sm btn-primary"
+                                    style={{ fontSize: '11px', padding: '4px 10px', backgroundColor: 'var(--success)', borderColor: 'var(--success)' }}
+                                  >
+                                    {updatingTaskId === task.id ? 'Updating...' : 'Mark Completed'}
+                                  </button>
+                                )}
+                                {isCompleted && (
+                                  <span style={{ fontSize: '12px', color: 'var(--success)', fontWeight: 600 }}>
+                                    Duty Fulfilled
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* 2. QUICK PRODUCT STOCK & PRICE LOOKUP */}
+            <div className="section">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
+                <div>
+                  <h3>Quick Product Stock & Price Lookup</h3>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    Instantly search branch catalog to answer customer inquiries regarding product availability, SKU, unit price, and current stock.
+                  </span>
+                </div>
+                <button onClick={() => navigate('/inventory')} className="btn btn-secondary btn-sm">
+                  Open Inventory Register
+                </button>
+              </div>
+
+              {/* Filter Row */}
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '16px' }}>
+                <input
+                  type="text"
+                  placeholder="Search product name, SKU, or category..."
+                  value={stockSearch}
+                  onChange={e => setStockSearch(e.target.value)}
+                  style={{ width: '100%', padding: '9px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '13px' }}
+                />
+                <select
+                  value={stockCategoryFilter}
+                  onChange={e => setStockCategoryFilter(e.target.value)}
+                  style={{ width: '100%', padding: '9px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: '13px' }}
+                >
+                  <option value="ALL">All Categories ({inventoryItems.length})</option>
+                  {inventoryCategories.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
+              {filteredInventory.length === 0 ? (
+                <div className="empty-state">
+                  <p>
+                    {inventoryItems.length === 0
+                      ? 'No inventory registered for this branch yet.'
+                      : 'No products match your search query.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="table-container" style={{ maxHeight: '340px', overflowY: 'auto' }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Product Name</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Retail Selling Price</th>
+                        <th>Available Stock</th>
+                        <th>Stock Condition</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredInventory.map(item => {
+                        const qty = Number(item.quantity || 0);
+                        const minStock = Number(item.minimumStockLevel || 0);
+                        const isOutOfStock = qty <= 0;
+                        const isLowStock = !isOutOfStock && minStock > 0 && qty <= minStock;
+
+                        return (
+                          <tr key={item.id}>
+                            <td>
+                              <strong>{item.itemName}</strong>
+                            </td>
+                            <td>
+                              <span className="code-pill">
+                                {item.sku || 'SKU-N/A'}
+                              </span>
+                            </td>
+                            <td>{item.category || 'General Merchandise'}</td>
+                            <td>
+                              <strong>₹{Number(item.price || 0).toLocaleString()}</strong>
+                            </td>
+                            <td>
+                              <span style={{ fontWeight: 600, color: isOutOfStock || isLowStock ? 'var(--danger)' : 'var(--text-primary)' }}>
+                                {qty} {item.unit || 'units'}
+                              </span>
+                            </td>
+                            <td>
+                              {isOutOfStock ? (
+                                <span className="status-badge inactive">Out of Stock</span>
+                              ) : isLowStock ? (
+                                <span className="status-badge inactive">Low Stock ({qty} left)</span>
+                              ) : (
+                                <span className="status-badge active">In Stock</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* 3. RECENT OPERATIONAL ISSUES REPORTED */}
+            <div className="section">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div>
+                  <h3>My Reported Operational Incidents</h3>
+                  <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    Incidents and discrepancies you have logged for Branch Admin review.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReportModalOpen(true)}
+                  className="btn btn-secondary btn-sm"
+                >
+                  + Report Incident
+                </button>
+              </div>
+
+              {(!dashboardData?.myIssues || dashboardData.myIssues.length === 0) ? (
+                <div className="empty-state">
+                  <p>No operational incidents logged by you today. Station running cleanly.</p>
+                </div>
+              ) : (
+                <div className="table-container">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Incident ID</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Reported At</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dashboardData.myIssues.map(issue => (
+                        <tr key={issue.id}>
+                          <td>
+                            <span className="code-pill">#{issue.id}</span>
+                          </td>
+                          <td>
+                            <strong>{issue.category?.replace(/_/g, ' ')}</strong>
+                          </td>
+                          <td style={{ maxWidth: '380px' }}>{issue.description}</td>
+                          <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                            {issue.createdAt ? new Date(issue.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today'}
+                          </td>
+                          <td>
+                            <span className={`status-badge ${issue.status === 'RESOLVED' ? 'completed' : 'pending'}`}>
+                              {issue.status || 'OPEN'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
         {/* ------------------------------------------------------------- */}
         {/* DESIGNATION SPECIFIC OPERATIONAL CONSOLES                      */}
         {/* ------------------------------------------------------------- */}
 
         {/* 1. CHEF CONSOLE */}
-        {designation === 'CHEF' && (
+        {!isShop && designation === 'CHEF' && (
           <div className="section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
@@ -449,7 +846,7 @@ function WorkerDashboard() {
         )}
 
         {/* 2. WAITER CONSOLE */}
-        {designation === 'WAITER' && (
+        {!isShop && designation === 'WAITER' && (
           <div className="section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
@@ -557,7 +954,7 @@ function WorkerDashboard() {
         )}
 
         {/* 3. CASHIER CONSOLE */}
-        {designation === 'CASHIER' && (
+        {!isShop && designation === 'CASHIER' && (
           <div className="section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
@@ -671,7 +1068,7 @@ function WorkerDashboard() {
         )}
 
         {/* 4. INVENTORY WORKER CONSOLE */}
-        {designation === 'INVENTORY_WORKER' && (
+        {!isShop && designation === 'INVENTORY_WORKER' && (
           <div className="section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
@@ -725,7 +1122,7 @@ function WorkerDashboard() {
         )}
 
         {/* 5. KITCHEN ASSISTANT, DELIVERY, CLEANING CONSOLES */}
-        {['KITCHEN_ASSISTANT', 'DELIVERY_WORKER', 'CLEANING_WORKER'].includes(designation) && (
+        {!isShop && ['KITCHEN_ASSISTANT', 'DELIVERY_WORKER', 'CLEANING_WORKER'].includes(designation) && (
           <div className="section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
               <div>
@@ -799,6 +1196,11 @@ function WorkerDashboard() {
             <button className="action-card" onClick={() => navigate('/inventory')}>
               <span>Stock Check</span>
             </button>
+            {isShop && ['CASHIER', 'SALES_ASSISTANT', 'SALES_EXECUTIVE', 'STORE_ASSISTANT'].includes(designation) && (
+              <button className="action-card" onClick={() => navigate('/billing')}>
+                <span>Billing Register</span>
+              </button>
+            )}
             <button className="action-card" onClick={() => setReportModalOpen(true)}>
               <span>Report Issue</span>
             </button>
@@ -828,11 +1230,25 @@ function WorkerDashboard() {
                   onChange={e => setIssueForm({ ...issueForm, category: e.target.value })}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}
                 >
-                  <option value="EQUIPMENT_MALFUNCTION">Equipment Malfunction (Stove, Oven, POS)</option>
-                  <option value="STOCK_SHORTAGE">Ingredient / Stock Shortage</option>
-                  <option value="MAINTENANCE_REQUIRED">Facility Maintenance Required</option>
-                  <option value="HEALTH_SAFETY">Health & Safety Concern</option>
-                  <option value="OTHER">Other Operational Issue</option>
+                  {isShop ? (
+                    <>
+                      <option value="DAMAGED_PRODUCT">Damaged Product / Broken Goods</option>
+                      <option value="STOCK_SHORTAGE">Stock Shortage / Shelf Discrepancy</option>
+                      <option value="BARCODE_MISMATCH">Barcode / Price Label Mismatch</option>
+                      <option value="EQUIPMENT_MALFUNCTION">POS Scanner / Hardware Malfunction</option>
+                      <option value="MAINTENANCE_REQUIRED">Display / Shelf Facility Maintenance</option>
+                      <option value="CUSTOMER_DISPUTE">Customer Service Escalation</option>
+                      <option value="OTHER">Other Operational Issue</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="EQUIPMENT_MALFUNCTION">Equipment Malfunction (Stove, Oven, POS)</option>
+                      <option value="STOCK_SHORTAGE">Ingredient / Stock Shortage</option>
+                      <option value="MAINTENANCE_REQUIRED">Facility Maintenance Required</option>
+                      <option value="HEALTH_SAFETY">Health & Safety Concern</option>
+                      <option value="OTHER">Other Operational Issue</option>
+                    </>
+                  )}
                 </select>
               </div>
 

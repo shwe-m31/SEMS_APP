@@ -304,6 +304,10 @@ public class AiAnalyticsService {
     public List<AiAnomaly> getAnomaliesByBranch(Long branchId) {
         return anomalyRepository.findByBranchId(branchId);
     }
+
+    public AiAnomaly getAnomalyById(Long id) {
+        return anomalyRepository.findById(id).orElse(null);
+    }
     
     @Transactional
     public AiAnomaly updateAnomalyStatus(Long id, AiAnomaly.AnomalyStatus status) {

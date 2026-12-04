@@ -22,6 +22,8 @@ export const AuthProvider = ({ children }) => {
     organizationName: data.organizationName,
     employeeId: data.employeeId,
     designation: data.designation,
+    category: data.category,
+    subCategory: data.subCategory,
     mustChangePassword: Boolean(data.mustChangePassword)
   });
 
@@ -72,6 +74,8 @@ export const AuthProvider = ({ children }) => {
           role: response.data.owner.role || 'OWNER',
           organizationId: response.data.organization?.id,
           organizationName: response.data.organization?.name,
+          category: response.data.organization?.category,
+          subCategory: response.data.organization?.subCategory,
           mustChangePassword: false
         });
       }

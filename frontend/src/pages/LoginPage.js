@@ -263,15 +263,15 @@ export default function LoginPage() {
               <span className="demo-credentials-title">Quick Demo Credentials</span>
               <div className="demo-credential-row">
                 <span>Owner:</span>
-                <span className="demo-credential-val">freshbake_owner / password123</span>
+                <span className="demo-credential-val">owner@spicegarden.in / Demo@123</span>
               </div>
               <div className="demo-credential-row">
                 <span>Admin:</span>
-                <span className="demo-credential-val">SEMS-CHN-001 / (temp password)</span>
+                <span className="demo-credential-val">Branch SG-B1 / Demo@123</span>
               </div>
               <div className="demo-credential-row">
                 <span>Worker:</span>
-                <span className="demo-credential-val">SEMS-CHN-001 / FB-CH-001 / password123</span>
+                <span className="demo-credential-val">Branch SG-B1 / Employee SG-1-1 / Demo@123</span>
               </div>
             </div>
           </div>

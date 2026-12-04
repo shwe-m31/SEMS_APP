@@ -1,6 +1,7 @@
 package com.sems.controller;
 
 import com.sems.entity.Sales;
+import com.sems.security.AccessControlService;
 import com.sems.service.SalesService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -17,14 +18,17 @@ import java.util.Map;
 public class SalesController {
     
     private final SalesService salesService;
+    private final AccessControlService accessControl;
     
-    public SalesController(SalesService salesService) {
+    public SalesController(SalesService salesService, AccessControlService accessControl) {
         this.salesService = salesService;
+        this.accessControl = accessControl;
     }
     
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'WORKER')")
     public ResponseEntity<List<Sales>> getSalesByBranch(@PathVariable Long branchId) {
+        accessControl.checkBranch(branchId);
         return ResponseEntity.ok(salesService.getSalesByBranch(branchId));
     }
     
@@ -34,6 +38,7 @@ public class SalesController {
             @PathVariable Long branchId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        accessControl.checkBranch(branchId);
         return ResponseEntity.ok(salesService.getSalesByBranchAndDateRange(branchId, startDate, endDate));
     }
     
@@ -43,6 +48,7 @@ public class SalesController {
             @PathVariable Long branchId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        accessControl.checkBranch(branchId);
         BigDecimal total = salesService.getTotalSalesByBranch(branchId, startDate, endDate);
         return ResponseEntity.ok(Map.of("totalSales", total));
     }

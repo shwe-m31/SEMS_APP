@@ -45,7 +45,9 @@ public class NotificationController {
 
     @PutMapping("/{id}/read")
     public ResponseEntity<Notification> markAsRead(@PathVariable Long id) {
-        Notification notification = notificationService.markAsRead(id);
+        Long userId = getCurrentUserId();
+        if (userId == null) return ResponseEntity.badRequest().build();
+        Notification notification = notificationService.markAsReadForUser(id, userId);
         if (notification != null) return ResponseEntity.ok(notification);
         return ResponseEntity.notFound().build();
     }

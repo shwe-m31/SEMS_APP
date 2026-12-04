@@ -30,6 +30,10 @@ public class Logistics {
 
     private String source;
 
+    /** Optional source branch for branch-to-branch transfers (drives stock deduction on dispatch). */
+    @Column(name = "source_branch_id")
+    private Long sourceBranchId;
+
     @Column(nullable = false)
     private String destination;
 
@@ -49,9 +53,15 @@ public class Logistics {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    void assignCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     @UpdateTimestamp
     @Column(name = "updated_at")

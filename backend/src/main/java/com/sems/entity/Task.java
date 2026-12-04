@@ -48,9 +48,27 @@ public class Task {
 
     private LocalDate dueDate;
 
-    @CreationTimestamp
+    @Column(name = "progress")
+    private Integer progress = 0;
+
+    @Column(name = "started_at")
+    private LocalDateTime startedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "completion_notes", columnDefinition = "TEXT")
+    private String completionNotes;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    void assignCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     @UpdateTimestamp
     @Column(name = "updated_at")

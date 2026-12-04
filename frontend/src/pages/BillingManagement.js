@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { billingAPI, inventoryAPI, branchAPI } from '../services/api';
+import { billingAPI, inventoryAPI, branchAPI, workerAPI } from '../services/api';
 import AppShell from '../components/AppShell';
 import './Dashboard.css';
 
@@ -10,12 +10,15 @@ function BillingManagement() {
   const navigate = useNavigate();
   const [bills, setBills] = useState([]);
   const [inventory, setInventory] = useState([]);
+  const [workers, setWorkers] = useState([]);
   const [branches, setBranches] = useState([]);
   const [selectedBranch, setSelectedBranch] = useState(user?.branchId ? String(user.branchId) : '');
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     customerName: '',
+    customerPhone: '',
+    assistedByWorkerId: '',
     discount: '0',
     tax: '0',
     paymentMethod: 'CASH',
@@ -28,7 +31,20 @@ function BillingManagement() {
     }
     fetchBills();
     fetchInventory();
+    fetchWorkers();
   }, [selectedBranch, user]);
+
+  const fetchWorkers = async () => {
+    try {
+      const branchId = selectedBranch || user?.branchId;
+      if (branchId) {
+        const response = await workerAPI.getByBranch(branchId);
+        setWorkers(response.data || []);
+      }
+    } catch (error) {
+      console.error('Error fetching workers:', error);
+    }
+  };
 
   const fetchBills = async () => {
     try {
@@ -109,17 +125,17 @@ function BillingManagement() {
     const newItems = [...formData.items];
     newItems[index].productName = inventoryItem.name;
     newItems[index].inventoryId = inventoryItem.id;
-    newItems[index].price = inventoryItem.quantity; // Using quantity as price for demo
+    newItems[index].price = inventoryItem.price !== undefined && inventoryItem.price !== null ? inventoryItem.price : 0;
     setFormData({ ...formData, items: newItems });
   };
 
   const calculateTotal = () => {
     const subtotal = formData.items.reduce((sum, item) => 
-      sum + (parseFloat(item.quantity) * parseFloat(item.price)), 0
+      sum + (parseFloat(item.quantity || 0) * parseFloat(item.price || 0)), 0
     );
     const discount = parseFloat(formData.discount) || 0;
     const tax = parseFloat(formData.tax) || 0;
-    return subtotal - discount + tax;
+    return Math.max(0, subtotal - discount + tax);
   };
 
   const handleSubmit = async (e) => {
@@ -127,25 +143,29 @@ function BillingManagement() {
     try {
       const billData = {
         customerName: formData.customerName,
-        discount: parseFloat(formData.discount),
-        tax: parseFloat(formData.tax),
+        customerPhone: formData.customerPhone || null,
+        assistedByWorkerId: formData.assistedByWorkerId || null,
+        discount: parseFloat(formData.discount) || 0,
+        tax: parseFloat(formData.tax) || 0,
         paymentMethod: formData.paymentMethod,
         branchId: parseInt(selectedBranch || user?.branchId || 1),
-        items: formData.items.filter(item => item.productName && item.quantity > 0)
+        items: formData.items.filter(item => item.productName && parseFloat(item.quantity) > 0)
       };
 
       if (billData.items.length === 0) {
-        alert('Please add at least one item to the bill');
+        alert('Please add at least one item with valid quantity to the bill');
         return;
       }
 
       await billingAPI.create(billData);
-      alert('Bill created successfully');
+      alert('Bill created and stock updated successfully');
       setShowModal(false);
       fetchBills();
+      fetchInventory();
     } catch (error) {
       console.error('Error creating bill:', error);
-      alert('Failed to create bill');
+      const msg = error.response?.data?.message || error.message || 'Failed to create bill';
+      alert('Error creating bill: ' + msg);
     }
   };
 
@@ -198,24 +218,43 @@ function BillingManagement() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th>Bill #</th>
                   <th>Customer</th>
-                  <th>Date</th>
-                  <th>Total</th>
-                  <th>Payment Method</th>
-                  <th>Items</th>
+                  <th>Date & Time</th>
+                  <th>Total Amount</th>
+                  <th>Payment</th>
+                  <th>Assisted By</th>
+                  <th>Items Count</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {bills.map(bill => (
                   <tr key={bill.id}>
-                    <td>{bill.id}</td>
-                    <td>{bill.customerName}</td>
-                    <td>{new Date(bill.createdAt).toLocaleDateString()}</td>
-                    <td>₹{bill.totalAmount}</td>
-                    <td>{bill.paymentMethod}</td>
-                    <td>{bill.items?.length || 0}</td>
+                    <td>
+                      <span className="code-pill">{bill.billNumber || '#' + bill.id}</span>
+                    </td>
+                    <td>
+                      <strong>{bill.customerName}</strong>
+                      {bill.customerPhone && (
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{bill.customerPhone}</div>
+                      )}
+                    </td>
+                    <td style={{ fontSize: '12px' }}>
+                      {bill.createdAt ? new Date(bill.createdAt).toLocaleString() : '—'}
+                    </td>
+                    <td><strong>₹{Number(bill.totalAmount || 0).toFixed(2)}</strong></td>
+                    <td>
+                      <span className="badge badge-info">{bill.paymentMethod}</span>
+                    </td>
+                    <td>
+                      {bill.assistedBy?.user?.name ? (
+                        <span style={{ fontSize: '13px' }}>{bill.assistedBy.user.name}</span>
+                      ) : (
+                        <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>Self / Direct</span>
+                      )}
+                    </td>
+                    <td>{bill.items?.length || 0} items</td>
                     <td>
                       <button onClick={() => handleDelete(bill.id)} className="btn btn-sm btn-danger">Delete</button>
                     </td>
@@ -239,30 +278,62 @@ function BillingManagement() {
                   <button onClick={() => setShowModal(false)} className="close-button">&times;</button>
                 </div>
                 <form onSubmit={handleSubmit}>
-                  <div className="form-group">
-                    <label>Customer Name *</label>
-                    <input
-                      type="text"
-                      name="customerName"
-                      value={formData.customerName}
-                      onChange={handleInputChange}
-                      required
-                    />
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Customer Name *</label>
+                      <input
+                        type="text"
+                        name="customerName"
+                        value={formData.customerName}
+                        onChange={handleInputChange}
+                        placeholder="e.g. Walking Customer / Priya"
+                        required
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label>Customer Phone</label>
+                      <input
+                        type="text"
+                        name="customerPhone"
+                        value={formData.customerPhone}
+                        onChange={handleInputChange}
+                        placeholder="+91 XXXXX XXXXX"
+                      />
+                    </div>
                   </div>
-                  <div className="form-group">
-                    <label>Payment Method *</label>
-                    <select
-                      name="paymentMethod"
-                      value={formData.paymentMethod}
-                      onChange={handleInputChange}
-                      required
-                    >
-                      <option value="CASH">Cash</option>
-                      <option value="CARD">Card</option>
-                      <option value="UPI">UPI</option>
-                      <option value="BANK_TRANSFER">Bank Transfer</option>
-                    </select>
+
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Payment Method *</label>
+                      <select
+                        name="paymentMethod"
+                        value={formData.paymentMethod}
+                        onChange={handleInputChange}
+                        required
+                      >
+                        <option value="CASH">Cash</option>
+                        <option value="CARD">Card</option>
+                        <option value="UPI">UPI</option>
+                        <option value="BANK_TRANSFER">Bank Transfer</option>
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label>Assisted by Sales Staff (Optional)</label>
+                      <select
+                        name="assistedByWorkerId"
+                        value={formData.assistedByWorkerId}
+                        onChange={handleInputChange}
+                      >
+                        <option value="">None / Self Checkout</option>
+                        {workers.map(w => (
+                          <option key={w.id} value={w.id}>
+                            {w.user?.name} ({w.designationLabel || w.designation || 'Staff'})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
+
                   <div className="form-row">
                     <div className="form-group">
                       <label>Discount (₹)</label>
@@ -291,25 +362,32 @@ function BillingManagement() {
                   <div className="bill-items-section">
                     <h4>Bill Items</h4>
                     {formData.items.map((item, index) => (
-                      <div key={index} className="bill-item-row">
-                        <div className="form-group">
-                          <label>Product Name</label>
-                          <input
-                            type="text"
-                            value={item.productName}
-                            onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
-                            list="inventory-list"
+                      <div key={index} className="bill-item-row" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: '10px', alignItems: 'end', marginBottom: '12px' }}>
+                        <div className="form-group" style={{ margin: 0 }}>
+                          <label>Product *</label>
+                          <select
+                            value={item.inventoryId || ''}
+                            onChange={(e) => {
+                              const invId = parseInt(e.target.value, 10);
+                              const inv = inventory.find(i => i.id === invId);
+                              if (inv) {
+                                handleSelectInventoryItem(index, inv);
+                              } else {
+                                handleItemChange(index, 'inventoryId', '');
+                                handleItemChange(index, 'productName', '');
+                              }
+                            }}
                             required
-                          />
-                          <datalist id="inventory-list">
+                          >
+                            <option value="">-- Select Product from Inventory --</option>
                             {inventory.map(inv => (
-                              <option key={inv.id} value={inv.name} onClick={() => handleSelectInventoryItem(index, inv)}>
-                                {inv.name} - {inv.quantity} {inv.unit}
+                              <option key={inv.id} value={inv.id}>
+                                {inv.name} (Stock: {inv.quantity} {inv.unit} | ₹{Number(inv.price || 0).toFixed(2)})
                               </option>
                             ))}
-                          </datalist>
+                          </select>
                         </div>
-                        <div className="form-group">
+                        <div className="form-group" style={{ margin: 0 }}>
                           <label>Quantity</label>
                           <input
                             type="number"
@@ -320,8 +398,8 @@ function BillingManagement() {
                             required
                           />
                         </div>
-                        <div className="form-group">
-                          <label>Price (₹)</label>
+                        <div className="form-group" style={{ margin: 0 }}>
+                          <label>Unit Price (₹)</label>
                           <input
                             type="number"
                             value={item.price}
@@ -335,6 +413,7 @@ function BillingManagement() {
                           type="button"
                           onClick={() => handleRemoveItem(index)}
                           className="btn btn-sm btn-danger"
+                          style={{ height: '38px' }}
                         >
                           Remove
                         </button>

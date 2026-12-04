@@ -1,340 +1,277 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { salesAPI, expenseAPI, attendanceAPI, taskAPI, branchAPI } from '../services/api';
+import { branchAPI, reportsAPI } from '../services/api';
 import AppShell from '../components/AppShell';
 import './Dashboard.css';
 
+const toIsoDate = (date) => date.toISOString().split('T')[0];
+
+const defaultFrom = () => {
+  const date = new Date();
+  date.setDate(date.getDate() - 30);
+  return toIsoDate(date);
+};
+
+const isMoneyKey = (key) => /revenue|amount|expense|profit|value|subtotal|discount|tax|total|minimum/i.test(key);
+const isPercentKey = (key) => /percent/i.test(key);
+
+const formatCell = (key, value) => {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (isPercentKey(key)) return `${Number(value).toFixed(1)}%`;
+  if (isMoneyKey(key)) return `₹${Number(value).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return String(value);
+};
+
+const summaryLabel = (key) =>
+  key
+    .replace(/([A-Z])/g, ' $1')
+    .replace(/^./, (char) => char.toUpperCase())
+    .trim();
+
+const formatSummary = (key, value) => {
+  if (value === null || value === undefined) return '—';
+  if (typeof value === 'object') {
+    return Object.entries(value)
+      .map(([innerKey, innerValue]) => `${summaryLabel(innerKey)}: ${formatCell(innerKey, innerValue)}`)
+      .join(' · ');
+  }
+  return formatCell(key, value);
+};
+
 function Reports() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [branches, setBranches] = useState([]);
-  const [selectedBranch, setSelectedBranch] = useState(user?.branchId ? String(user.branchId) : '');
-  const [selectedReport, setSelectedReport] = useState('sales');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
-  const [reportData, setReportData] = useState(null);
+  const [branchId, setBranchId] = useState(user?.branchId ? String(user.branchId) : '');
+  const [catalog, setCatalog] = useState([]);
+  const [type, setType] = useState('daily-sales');
+  const [from, setFrom] = useState(defaultFrom());
+  const [to, setTo] = useState(toIsoDate(new Date()));
+  const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [page, setPage] = useState(1);
+  const rowsPerPage = 25;
+
+  const isOwner = user?.role === 'OWNER';
 
   useEffect(() => {
-    const today = new Date();
-    const thirtyDaysAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-    setStartDate(thirtyDaysAgo.toISOString().split('T')[0]);
-    setEndDate(today.toISOString().split('T')[0]);
-
-    if (user?.role === 'OWNER') {
-      fetchBranches();
+    reportsAPI.catalog()
+      .then(response => setCatalog(response.data))
+      .catch(() => setCatalog([{ type: 'daily-sales', label: 'Daily Sales Report' }]));
+    if (isOwner) {
+      branchAPI.getAll()
+        .then(response => setBranches(response.data || []))
+        .catch(() => setBranches([]));
     }
-  }, [user]);
+  }, [isOwner]);
 
-  useEffect(() => {
-    if (startDate && endDate) {
-      fetchReportData();
-    }
-  }, [selectedBranch, selectedReport, startDate, endDate]);
-
-  const fetchBranches = async () => {
-    try {
-      const response = await branchAPI.getAll();
-      setBranches(response.data);
-    } catch (error) {
-      console.error('Error fetching branches:', error);
-    }
-  };
-
-  const fetchReportData = async () => {
+  const generate = async () => {
     setLoading(true);
+    setError('');
     try {
-      const branchId = selectedBranch || user?.branchId;
-      let data = null;
-
-      switch (selectedReport) {
-        case 'sales':
-          const salesResponse = await salesAPI.getByBranchAndDateRange(branchId, startDate, endDate);
-          const totalSalesResponse = await salesAPI.getTotalSalesByBranch(branchId, startDate, endDate);
-          data = {
-            type: 'sales',
-            records: salesResponse.data,
-            total: totalSalesResponse.data.totalSales || 0,
-            count: salesResponse.data.length
-          };
-          break;
-        case 'expenses':
-          const expenseResponse = await expenseAPI.getByBranch(branchId);
-          const filteredExpenses = expenseResponse.data.filter(
-            exp => exp.expenseDate >= startDate && exp.expenseDate <= endDate
-          );
-          const totalExpenses = filteredExpenses.reduce((sum, exp) => sum + parseFloat(exp.amount), 0);
-          data = {
-            type: 'expenses',
-            records: filteredExpenses,
-            total: totalExpenses,
-            count: filteredExpenses.length
-          };
-          break;
-        case 'attendance':
-          const attendanceResponse = await attendanceAPI.getByBranchAndDate(branchId, startDate);
-          data = {
-            type: 'attendance',
-            records: attendanceResponse.data,
-            count: attendanceResponse.data.length
-          };
-          break;
-        case 'tasks':
-          const taskResponse = await taskAPI.getByBranch(branchId);
-          data = {
-            type: 'tasks',
-            records: taskResponse.data,
-            completed: taskResponse.data.filter(t => t.status === 'COMPLETED').length,
-            pending: taskResponse.data.filter(t => t.status === 'PENDING').length,
-            count: taskResponse.data.length
-          };
-          break;
-        default:
-          data = null;
-      }
-
-      setReportData(data);
-    } catch (error) {
-      console.error('Error fetching report data:', error);
+      const response = await reportsAPI.get({
+        type,
+        branchId: branchId || undefined,
+        from,
+        to,
+      });
+      setReport(response.data);
+      setPage(1);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to generate this report.');
+      setReport(null);
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, branchId, from, to]);
 
-  const handleBranchChange = (e) => {
-    setSelectedBranch(e.target.value);
-  };
+  const filteredRows = useMemo(() => {
+    if (!report) return [];
+    if (!search.trim()) return report.rows || [];
+    const needle = search.toLowerCase();
+    return (report.rows || []).filter(row =>
+      Object.values(row).some(value => String(value ?? '').toLowerCase().includes(needle))
+    );
+  }, [report, search]);
 
-  const handleReportChange = (e) => {
-    setSelectedReport(e.target.value);
-  };
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / rowsPerPage));
+  const visibleRows = filteredRows.slice((page - 1) * rowsPerPage, page * rowsPerPage);
 
-  const handleDateChange = (e) => {
-    if (e.target.name === 'startDate') {
-      setStartDate(e.target.value);
-    } else {
-      setEndDate(e.target.value);
+  const downloadCsv = async () => {
+    setExporting(true);
+    setError('');
+    try {
+      const response = await reportsAPI.exportCsv({
+        type,
+        branchId: branchId || undefined,
+        from,
+        to,
+      });
+      const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `SEMS-${type}-${from}-to-${to}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError('CSV export failed. Try generating the report again.');
+    } finally {
+      setExporting(false);
     }
   };
 
-  if (loading) {
-    return (
-      <AppShell pageTitle="Operational Audits">
-        <div className="loading">Generating report telemetry...</div>
-      </AppShell>
-    );
-  }
-
-  const dashboardPath = user?.role === 'OWNER' ? '/owner-dashboard' : '/admin-dashboard';
-
   return (
-    <AppShell pageTitle="Operational Audits">
-      <div className="dashboard-header">
-            <h2>Reports</h2>
-            <div>
-              <button onClick={() => navigate(dashboardPath)} className="btn btn-secondary">Back to Dashboard</button>
-            </div>
+    <AppShell pageTitle="Business Reports">
+      <style>{`
+        @media print {
+          .app-sidebar, .app-header, .no-print { display: none !important; }
+          .app-main-content { padding: 0 !important; }
+          .section, .report-container { box-shadow: none !important; }
+        }
+      `}</style>
+
+      <div className="dashboard-header no-print">
+        <div>
+          <h2>Reports</h2>
+          <p className="page-lead" style={{ margin: '4px 0 0 0' }}>
+            Every figure below is generated from the live database for the selected period.
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={downloadCsv} className="btn btn-secondary" disabled={!report || exporting}>
+            {exporting ? 'Preparing...' : 'Export CSV'}
+          </button>
+          <button onClick={() => window.print()} className="btn btn-primary" disabled={!report}>
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="filter-section no-print">
+        <div className="filter-group">
+          <label>Report type:</label>
+          <select value={type} onChange={(e) => setType(e.target.value)}>
+            {(catalog.length ? catalog : [{ type, label: 'Report' }]).map(option => (
+              <option key={option.type} value={option.type}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+        {isOwner ? (
+          <div className="filter-group">
+            <label>Branch:</label>
+            <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+              <option value="">All branches</option>
+              {branches.map(branch => (
+                <option key={branch.id} value={branch.id}>{branch.name}</option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="filter-group">
+            <label>Branch:</label>
+            <input value={user?.branchName || 'Assigned branch'} readOnly />
+          </div>
+        )}
+        <div className="filter-group">
+          <label>From:</label>
+          <input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+        </div>
+        <div className="filter-group">
+          <label>To:</label>
+          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <div className="filter-group no-print">
+          <label>Search rows:</label>
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Product, worker, bill..." />
+        </div>
+        <button onClick={generate} className="btn btn-primary no-print" disabled={loading}>
+          {loading ? 'Generating...' : 'Generate'}
+        </button>
+      </div>
+
+      {error && <div className="empty-state"><p style={{ color: 'var(--danger)' }}>{error}</p></div>}
+
+      {!error && loading && <div className="loading">Running report query...</div>}
+
+      {!error && !loading && report && (
+        <div className="report-container">
+          <div style={{ marginBottom: 12 }}>
+            <h3 style={{ marginBottom: 2 }}>{report.title}</h3>
+            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+              {report.from} to {report.to} · {report.branches?.map(b => b.name).join(', ') || 'Branch'} · Generated {new Date(report.generatedAt).toLocaleString()}
+            </span>
           </div>
 
-          <div className="filter-section">
-            {user?.role === 'OWNER' && (
-              <div className="filter-group">
-                <label>Branch:</label>
-                <select value={selectedBranch} onChange={handleBranchChange}>
-                  <option value="">All Branches</option>
-                  {branches.map(branch => (
-                    <option key={branch.id} value={branch.id}>{branch.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="filter-group">
-              <label>Report Type:</label>
-              <select value={selectedReport} onChange={handleReportChange}>
-                <option value="sales">Sales Report</option>
-                <option value="expenses">Expense Report</option>
-                <option value="attendance">Attendance Report</option>
-                <option value="tasks">Task Report</option>
-              </select>
-            </div>
-            <div className="filter-group">
-              <label>Start Date:</label>
-              <input
-                type="date"
-                name="startDate"
-                value={startDate}
-                onChange={handleDateChange}
-              />
-            </div>
-            <div className="filter-group">
-              <label>End Date:</label>
-              <input
-                type="date"
-                name="endDate"
-                value={endDate}
-                onChange={handleDateChange}
-              />
-            </div>
-            <button onClick={fetchReportData} className="btn btn-primary">Generate Report</button>
-          </div>
-
-          {loading ? (
-            <div className="loading">Loading report...</div>
-          ) : reportData ? (
-            <div className="report-container">
-              <div className="report-summary">
-                <h3>Report Summary</h3>
-                <div className="summary-cards">
-                  {selectedReport === 'sales' && (
-                    <>
-                      <div className="summary-card">
-                        <h4>Total Sales</h4>
-                        <p className="summary-value">₹{reportData.total.toFixed(2)}</p>
-                      </div>
-                      <div className="summary-card">
-                        <h4>Transactions</h4>
-                        <p className="summary-value">{reportData.count}</p>
-                      </div>
-                      <div className="summary-card">
-                        <h4>Average</h4>
-                        <p className="summary-value">
-                          ₹{reportData.count > 0 ? (reportData.total / reportData.count).toFixed(2) : '0.00'}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                  {selectedReport === 'expenses' && (
-                    <>
-                      <div className="summary-card">
-                        <h4>Total Expenses</h4>
-                        <p className="summary-value">₹{reportData.total.toFixed(2)}</p>
-                      </div>
-                      <div className="summary-card">
-                        <h4>Expense Count</h4>
-                        <p className="summary-value">{reportData.count}</p>
-                      </div>
-                    </>
-                  )}
-                  {selectedReport === 'attendance' && (
-                    <>
-                      <div className="summary-card">
-                        <h4>Attendance Records</h4>
-                        <p className="summary-value">{reportData.count}</p>
-                      </div>
-                    </>
-                  )}
-                  {selectedReport === 'tasks' && (
-                    <>
-                      <div className="summary-card">
-                        <h4>Total Tasks</h4>
-                        <p className="summary-value">{reportData.count}</p>
-                      </div>
-                      <div className="summary-card">
-                        <h4>Completed</h4>
-                        <p className="summary-value">{reportData.completed}</p>
-                      </div>
-                      <div className="summary-card">
-                        <h4>Pending</h4>
-                        <p className="summary-value">{reportData.pending}</p>
-                      </div>
-                    </>
-                  )}
+          <div className="report-summary">
+            <h3>Summary</h3>
+            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
+              {Object.entries(report.summary || {}).map(([key, value]) => (
+                <div className="summary-card" key={key}>
+                  <h4>{summaryLabel(key)}</h4>
+                  <p className="summary-value" style={{ fontSize: typeof value === 'object' ? 12 : undefined }}>
+                    {formatSummary(key, value)}
+                  </p>
                 </div>
-              </div>
+              ))}
+            </div>
+          </div>
 
-              <div className="report-details">
-                <h3>Detailed Records</h3>
+          <div className="report-details">
+            <h3>Detailed records ({filteredRows.length})</h3>
+            {filteredRows.length === 0 ? (
+              <div className="empty-state">
+                <p>No records match this report and period. Try a wider date range.</p>
+              </div>
+            ) : (
+              <>
                 <div className="table-container">
                   <table className="data-table">
                     <thead>
-                      {selectedReport === 'sales' && (
-                        <tr>
-                          <th>ID</th>
-                          <th>Date</th>
-                          <th>Amount</th>
-                          <th>Bill ID</th>
-                        </tr>
-                      )}
-                      {selectedReport === 'expenses' && (
-                        <tr>
-                          <th>ID</th>
-                          <th>Category</th>
-                          <th>Amount</th>
-                          <th>Date</th>
-                          <th>Description</th>
-                        </tr>
-                      )}
-                      {selectedReport === 'attendance' && (
-                        <tr>
-                          <th>ID</th>
-                          <th>Worker</th>
-                          <th>Date</th>
-                          <th>Check In</th>
-                          <th>Status</th>
-                        </tr>
-                      )}
-                      {selectedReport === 'tasks' && (
-                        <tr>
-                          <th>ID</th>
-                          <th>Title</th>
-                          <th>Priority</th>
-                          <th>Status</th>
-                          <th>Assigned To</th>
-                        </tr>
-                      )}
+                      <tr>
+                        {(report.columns || []).map(column => (
+                          <th key={column.key}>{column.label}</th>
+                        ))}
+                      </tr>
                     </thead>
                     <tbody>
-                      {reportData.records.map(record => (
-                        <tr key={record.id}>
-                          {selectedReport === 'sales' && (
-                            <>
-                              <td>{record.id}</td>
-                              <td>{new Date(record.saleDate).toLocaleDateString()}</td>
-                              <td>₹{record.amount.toFixed(2)}</td>
-                              <td>{record.bill?.id || '-'}</td>
-                            </>
-                          )}
-                          {selectedReport === 'expenses' && (
-                            <>
-                              <td>{record.id}</td>
-                              <td>{record.category}</td>
-                              <td>₹{record.amount.toFixed(2)}</td>
-                              <td>{new Date(record.expenseDate).toLocaleDateString()}</td>
-                              <td>{record.description || '-'}</td>
-                            </>
-                          )}
-                          {selectedReport === 'attendance' && (
-                            <>
-                              <td>{record.id}</td>
-                              <td>{record.worker?.user?.name}</td>
-                              <td>{record.date}</td>
-                              <td>{record.checkInTime || '-'}</td>
-                              <td>{record.status}</td>
-                            </>
-                          )}
-                          {selectedReport === 'tasks' && (
-                            <>
-                              <td>{record.id}</td>
-                              <td>{record.title}</td>
-                              <td>{record.priority}</td>
-                              <td>{record.status}</td>
-                              <td>{record.assignedTo?.user?.name || 'Unassigned'}</td>
-                            </>
-                          )}
+                      {visibleRows.map((row, index) => (
+                        <tr key={index}>
+                          {(report.columns || []).map(column => (
+                            <td key={column.key}>{formatCell(column.key, row[column.key])}</td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              </div>
-            </div>
-          ) : (
-            <div className="empty-state">
-              <p>No report data available. Select a report type and date range to generate a report.</p>
-            </div>
-          )}
+                <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    Page {page} of {pageCount} · {filteredRows.length} row(s)
+                  </span>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
+                      Previous
+                    </button>
+                    <button className="btn btn-secondary btn-sm" disabled={page >= pageCount} onClick={() => setPage(p => p + 1)}>
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

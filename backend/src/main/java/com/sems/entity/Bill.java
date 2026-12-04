@@ -30,6 +30,13 @@ public class Bill {
 
     private String customerName;
 
+    @Column(name = "customer_phone")
+    private String customerPhone;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assisted_by_id")
+    private Worker assistedBy;
+
     @Column(nullable = false)
     private BigDecimal subtotal;
 
@@ -44,9 +51,15 @@ public class Bill {
 
     private Long createdBy;
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    void assignCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     @OneToMany(mappedBy = "bill", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BillItem> items = new ArrayList<>();

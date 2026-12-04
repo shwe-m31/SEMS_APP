@@ -18,6 +18,7 @@ function LogisticsManagement() {
   const [formData, setFormData] = useState({
     itemName: '',
     source: '',
+    sourceBranchId: '',
     destination: '',
     quantity: '',
     unit: '',
@@ -57,6 +58,9 @@ function LogisticsManagement() {
     try {
       const response = await branchAPI.getAll();
       setBranches(response.data);
+      if (!user?.branchId && response.data?.length > 0) {
+        setSelectedBranch(String(response.data[0].id));
+      }
     } catch (error) {
       console.error('Error fetching branches:', error);
     }
@@ -68,6 +72,7 @@ function LogisticsManagement() {
     setFormData({
       itemName: '',
       source: '',
+      sourceBranchId: '',
       destination: '',
       quantity: '',
       unit: '',
@@ -83,6 +88,7 @@ function LogisticsManagement() {
     setFormData({
       itemName: logisticsItem.itemName,
       source: logisticsItem.source,
+      sourceBranchId: logisticsItem.sourceBranchId || '',
       destination: logisticsItem.destination,
       quantity: logisticsItem.quantity,
       unit: logisticsItem.unit,
@@ -112,6 +118,7 @@ function LogisticsManagement() {
       const logisticsData = {
         itemName: formData.itemName,
         source: formData.source,
+        sourceBranchId: formData.sourceBranchId ? parseInt(formData.sourceBranchId) : null,
         destination: formData.destination,
         quantity: parseFloat(formData.quantity),
         unit: formData.unit,
@@ -149,6 +156,23 @@ function LogisticsManagement() {
 
   const handleStatusChange = (e) => {
     setSelectedStatus(e.target.value);
+  };
+
+  const handleShipmentAction = async (shipment, action) => {
+    const verb = action === 'dispatch' ? 'dispatch' : 'receive';
+    if (!window.confirm(`Confirm ${verb} of ${shipment.quantity} ${shipment.unit || ''} ${shipment.itemName}? Stock will be ${action === 'dispatch' ? 'deducted from the source branch' : 'added to this branch'}.`)) {
+      return;
+    }
+    try {
+      if (action === 'dispatch') {
+        await logisticsAPI.dispatch(shipment.id);
+      } else {
+        await logisticsAPI.receive(shipment.id);
+      }
+      fetchLogistics();
+    } catch (error) {
+      alert(error.response?.data?.message || `Failed to ${verb} shipment.`);
+    }
   };
 
   const getStatusColor = (status) => {
@@ -241,8 +265,18 @@ function LogisticsManagement() {
                     <td>
                       {(user?.role === 'ADMIN' || user?.role === 'OWNER') && (
                         <>
-                          <button onClick={() => handleEdit(log)} className="btn btn-sm btn-secondary">Edit</button>
-                          <button onClick={() => handleDelete(log.id)} className="btn btn-sm btn-danger">Delete</button>
+                          {log.status === 'PENDING' && (
+                            <button onClick={() => handleShipmentAction(log, 'dispatch')} className="btn btn-sm btn-primary">Dispatch</button>
+                          )}
+                          {log.status === 'IN_TRANSIT' && (
+                            <button onClick={() => handleShipmentAction(log, 'receive')} className="btn btn-sm btn-primary">Receive</button>
+                          )}
+                          {log.status !== 'DELIVERED' && (
+                            <button onClick={() => handleEdit(log)} className="btn btn-sm btn-secondary">Edit</button>
+                          )}
+                          {log.status === 'PENDING' && (
+                            <button onClick={() => handleDelete(log.id)} className="btn btn-sm btn-danger">Delete</button>
+                          )}
                         </>
                       )}
                     </td>
@@ -276,6 +310,20 @@ function LogisticsManagement() {
                       required
                     />
                   </div>
+                  {user?.role === 'OWNER' && (
+                    <div className="form-group">
+                      <label>Transfer From Branch (optional)</label>
+                      <select name="sourceBranchId" value={formData.sourceBranchId} onChange={handleInputChange}>
+                        <option value="">Supplier delivery (no stock deduction)</option>
+                        {branches.map(branch => (
+                          <option key={branch.id} value={branch.id}>{branch.name}</option>
+                        ))}
+                      </select>
+                      <small style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                        For branch-to-branch transfers, stock leaves this branch on dispatch.
+                      </small>
+                    </div>
+                  )}
                   <div className="form-group">
                     <label>Source *</label>
                     <input
@@ -332,8 +380,6 @@ function LogisticsManagement() {
                       <option value="PENDING">Pending</option>
                       <option value="IN_TRANSIT">In Transit</option>
                       <option value="DELIVERED">Delivered</option>
-                      <option value="CANCELLED">Cancelled</option>
-                      <option value="DELAYED">Delayed</option>
                     </select>
                   </div>
                   <div className="form-group">

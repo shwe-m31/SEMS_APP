@@ -73,7 +73,9 @@ public class AuthService {
             SecurityContextHolder.getContext().setAuthentication(auth);
             String token = tokenProvider.generateToken(auth);
 
-            return new JwtResponse(
+            String cat = branch.getCategory() != null ? branch.getCategory() : (branch.getOrganization() != null ? branch.getOrganization().getCategory() : null);
+            String subCat = branch.getOrganization() != null ? branch.getOrganization().getSubCategory() : null;
+            JwtResponse resp = new JwtResponse(
                     token,
                     "Bearer",
                     adminUser.getId(),
@@ -91,6 +93,9 @@ public class AuthService {
                     branch.getOrganization() != null ? branch.getOrganization().getName() : null,
                     Boolean.TRUE.equals(adminUser.getMustChangePassword())
             );
+            resp.setCategory(cat);
+            resp.setSubCategory(subCat);
+            return resp;
         }
 
         // 2. WORKER LOGIN FLOW (by Branch Code + Employee ID / Username + Password)
@@ -119,7 +124,9 @@ public class AuthService {
             SecurityContextHolder.getContext().setAuthentication(auth);
             String token = tokenProvider.generateToken(auth);
 
-            return new JwtResponse(
+            String cat = branch.getCategory() != null ? branch.getCategory() : (branch.getOrganization() != null ? branch.getOrganization().getCategory() : null);
+            String subCat = branch.getOrganization() != null ? branch.getOrganization().getSubCategory() : null;
+            JwtResponse resp = new JwtResponse(
                     token,
                     "Bearer",
                     workerUser.getId(),
@@ -137,6 +144,9 @@ public class AuthService {
                     branch.getOrganization() != null ? branch.getOrganization().getName() : null,
                     Boolean.TRUE.equals(workerUser.getMustChangePassword())
             );
+            resp.setCategory(cat);
+            resp.setSubCategory(subCat);
+            return resp;
         }
 
         // 3. OWNER OR FALLBACK (by Username or Email + Password)
@@ -171,6 +181,9 @@ public class AuthService {
         Long organizationId = null;
         String organizationName = null;
 
+        String category = null;
+        String subCategory = null;
+
         if ("ADMIN".equals(userRole)) {
             Admin admin = adminRepository.findByUserId(userPrincipal.getId()).orElse(null);
             if (admin != null && admin.getBranch() != null) {
@@ -178,9 +191,11 @@ public class AuthService {
                 branchId = admin.getBranch().getId();
                 userBranchCode = admin.getBranch().getBranchCode();
                 branchName = admin.getBranch().getName();
+                category = admin.getBranch().getCategory() != null ? admin.getBranch().getCategory() : (admin.getBranch().getOrganization() != null ? admin.getBranch().getOrganization().getCategory() : null);
                 if (admin.getBranch().getOrganization() != null) {
                     organizationId = admin.getBranch().getOrganization().getId();
                     organizationName = admin.getBranch().getOrganization().getName();
+                    subCategory = admin.getBranch().getOrganization().getSubCategory();
                 }
             }
         } else if ("WORKER".equals(userRole)) {
@@ -191,9 +206,11 @@ public class AuthService {
                 branchId = worker.getBranch().getId();
                 userBranchCode = worker.getBranch().getBranchCode();
                 branchName = worker.getBranch().getName();
+                category = worker.getBranch().getCategory() != null ? worker.getBranch().getCategory() : (worker.getBranch().getOrganization() != null ? worker.getBranch().getOrganization().getCategory() : null);
                 if (worker.getBranch().getOrganization() != null) {
                     organizationId = worker.getBranch().getOrganization().getId();
                     organizationName = worker.getBranch().getOrganization().getName();
+                    subCategory = worker.getBranch().getOrganization().getSubCategory();
                 }
             }
         } else if ("OWNER".equals(userRole)) {
@@ -202,10 +219,12 @@ public class AuthService {
                 Organization org = orgs.get(0);
                 organizationId = org.getId();
                 organizationName = org.getName();
+                category = org.getCategory();
+                subCategory = org.getSubCategory();
             }
         }
 
-        return new JwtResponse(
+        JwtResponse resp = new JwtResponse(
                 token,
                 "Bearer",
                 userPrincipal.getId(),
@@ -223,6 +242,9 @@ public class AuthService {
                 organizationName,
                 user != null && Boolean.TRUE.equals(user.getMustChangePassword())
         );
+        resp.setCategory(category);
+        resp.setSubCategory(subCategory);
+        return resp;
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -501,9 +523,11 @@ public class AuthService {
                     result.put("branchId", admin.getBranch().getId());
                     result.put("branchCode", admin.getBranch().getBranchCode());
                     result.put("branchName", admin.getBranch().getName());
+                    result.put("category", admin.getBranch().getCategory() != null ? admin.getBranch().getCategory() : (admin.getBranch().getOrganization() != null ? admin.getBranch().getOrganization().getCategory() : null));
                     if (admin.getBranch().getOrganization() != null) {
                         result.put("organizationId", admin.getBranch().getOrganization().getId());
                         result.put("organizationName", admin.getBranch().getOrganization().getName());
+                        result.put("subCategory", admin.getBranch().getOrganization().getSubCategory());
                     }
                 }
             } else if ("WORKER".equals(role)) {
@@ -515,16 +539,21 @@ public class AuthService {
                     result.put("branchCode", worker.getBranch().getBranchCode());
                     result.put("branchName", worker.getBranch().getName());
                     result.put("designation", worker.getDesignation());
+                    result.put("category", worker.getBranch().getCategory() != null ? worker.getBranch().getCategory() : (worker.getBranch().getOrganization() != null ? worker.getBranch().getOrganization().getCategory() : null));
                     if (worker.getBranch().getOrganization() != null) {
                         result.put("organizationId", worker.getBranch().getOrganization().getId());
                         result.put("organizationName", worker.getBranch().getOrganization().getName());
+                        result.put("subCategory", worker.getBranch().getOrganization().getSubCategory());
                     }
                 }
             } else if ("OWNER".equals(role)) {
                 var orgs = organizationRepository.findByOwnerId(user.getId());
                 if (!orgs.isEmpty()) {
-                    result.put("organizationId", orgs.get(0).getId());
-                    result.put("organizationName", orgs.get(0).getName());
+                    Organization org = orgs.get(0);
+                    result.put("organizationId", org.getId());
+                    result.put("organizationName", org.getName());
+                    result.put("category", org.getCategory());
+                    result.put("subCategory", org.getSubCategory());
                 }
             }
 

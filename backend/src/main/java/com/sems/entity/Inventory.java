@@ -38,6 +38,27 @@ public class Inventory {
 
     private BigDecimal minimumStockLevel = BigDecimal.TEN;
 
+    @Column(name = "maximum_stock_level")
+    private BigDecimal maximumStockLevel;
+
+    @Column(name = "expiry_date")
+    private java.time.LocalDate expiryDate;
+
+    @Column(name = "batch_number")
+    private String batchNumber;
+
+    @Column(name = "supplier_id")
+    private Long supplierId;
+
+    @Column(name = "price")
+    private BigDecimal price = BigDecimal.ZERO;
+
+    @Column(name = "purchase_price")
+    private BigDecimal purchasePrice = BigDecimal.ZERO;
+
+    @Column(name = "sku")
+    private String sku;
+
     private String supplier;
 
     @CreationTimestamp

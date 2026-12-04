@@ -39,9 +39,15 @@ public class Notification {
     @Column(name = "is_read")
     private Boolean isRead = false;
 
-    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @jakarta.persistence.PrePersist
+    void assignCreatedAt() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     public enum NotificationType {
         LOW_STOCK, CRITICAL_STOCK, NEW_TASK, TASK_OVERDUE, ATTENDANCE_ISSUE, 
