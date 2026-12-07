@@ -174,6 +174,10 @@ export const aiAPI = {
   getAnomalies: (branchId) => api.get(`/ai/anomalies/${branchId}`),
   updateAnomalyStatus: (id, status) => api.put(`/ai/anomalies/${id}/status`, { status }),
   getInsights: (params) => api.get('/ai/insights', { params }),
+  getMlSalesForecast: (params) => api.get('/ai/ml/sales-forecast', { params }),
+  getMlModelStatus: (params) => api.get('/ai/ml/model-status', { params }),
+  getMlModelMetrics: (params) => api.get('/ai/ml/model-metrics', { params }),
+  trainMlSalesModel: (branchId) => api.post('/ai/ml/train', null, { params: branchId ? { branchId } : {} }),
 };
 
 // Business reports API

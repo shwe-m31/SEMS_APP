@@ -74,22 +74,65 @@ function AiInsights() {
   const [branchId, setBranchId] = useState(user?.branchId ? String(user.branchId) : '');
   const [days, setDays] = useState('30');
   const [data, setData] = useState(null);
+  const [mlForecast, setMlForecast] = useState(null);
+  const [mlLoading, setMlLoading] = useState(false);
+  const [training, setTraining] = useState(false);
+  const [trainNotice, setTrainNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const fetchMlForecast = async () => {
+    setMlLoading(true);
+    try {
+      const response = await aiAPI.getMlSalesForecast({
+        branchId: branchId || undefined,
+        horizonDays: 7,
+      });
+      setMlForecast(response.data);
+    } catch {
+      setMlForecast(null);
+    } finally {
+      setMlLoading(false);
+    }
+  };
 
   const fetchInsights = async () => {
     setLoading(true);
     setError('');
     try {
-      const response = await aiAPI.getInsights({
-        branchId: branchId || undefined,
-        days,
-      });
-      setData(response.data);
+      const [insightsRes] = await Promise.all([
+        aiAPI.getInsights({
+          branchId: branchId || undefined,
+          days,
+        }),
+        fetchMlForecast(),
+      ]);
+      setData(insightsRes.data);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load business intelligence right now.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTrainMlModel = async () => {
+    setTraining(true);
+    setTrainNotice('');
+    try {
+      const res = await aiAPI.trainMlSalesModel(branchId || undefined);
+      const results = res.data?.results || [];
+      const approved = results.filter(r => r.status === 'APPROVED').length;
+      const rejected = results.filter(r => r.status === 'REJECTED').length;
+      const insufficient = results.filter(r => r.status === 'INSUFFICIENT_DATA').length;
+      setTrainNotice(
+        `Training complete (${results.length} branch${results.length === 1 ? '' : 'es'}): `
+        + `${approved} promoted, ${rejected} rejected by baseline check, ${insufficient} insufficient data.`
+      );
+      await fetchMlForecast();
+    } catch (err) {
+      setTrainNotice(err.response?.data?.message || 'Unable to train ML sales model.');
+    } finally {
+      setTraining(false);
     }
   };
 
@@ -108,13 +151,22 @@ function AiInsights() {
 
   const revenueSeries = useMemo(() => {
     if (!sales) return [];
-    const actual = (sales.trend || []).map(row => ({ date: row.date, revenue: Number(row.revenue || 0) }));
-    const forecast = (sales.forecast || []).map(row => ({
-      date: row.date,
-      forecast: Number(row.revenue || 0),
-    }));
-    return [...actual, ...forecast];
-  }, [sales]);
+    const byDate = new Map();
+    (sales.trend || []).forEach(row => {
+      byDate.set(row.date, { date: row.date, revenue: Number(row.revenue || 0) });
+    });
+    (sales.forecast || []).forEach(row => {
+      const existing = byDate.get(row.date) || { date: row.date };
+      byDate.set(row.date, { ...existing, forecast: Number(row.revenue || 0) });
+    });
+    if (mlForecast?.available && Array.isArray(mlForecast.forecasts)) {
+      mlForecast.forecasts.forEach(row => {
+        const existing = byDate.get(row.date) || { date: row.date };
+        byDate.set(row.date, { ...existing, mlForecast: Number(row.predictedRevenue || 0) });
+      });
+    }
+    return Array.from(byDate.values()).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  }, [sales, mlForecast]);
 
   const expenseSeries = useMemo(() => {
     if (!expenses) return [];
@@ -243,7 +295,11 @@ function AiInsights() {
               </div>
             </SectionCard>
 
-            <SectionCard title="Sales Intelligence" subtitle="Revenue trend, top sellers and branch comparison" tag="Actual + trend forecast">
+            <SectionCard
+              title="Sales Intelligence"
+              subtitle="Historical revenue, statistical trend, and Tribuo ML forecast"
+              tag={mlForecast?.available ? 'Actual + Statistical + Tribuo ML' : 'Actual + trend forecast'}
+            >
               {!sales?.sufficientData && (
                 <p className="no-anomalies">
                   Only {sales?.transactions ?? 0} bill(s) recorded in this period. Treat the figures as indicative until more billing data exists.
@@ -257,16 +313,93 @@ function AiInsights() {
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip formatter={(value) => money(value)} />
                     <Legend />
-                    <Bar dataKey="revenue" name="Daily revenue" fill="#70152F" />
-                    <Line dataKey="forecast" name="7-day trend estimate" stroke="#F59E0B" strokeWidth={2} dot={false} strokeDasharray="5 4" />
+                    <Bar dataKey="revenue" name="Actual daily revenue" fill="#70152F" />
+                    <Line dataKey="forecast" name="Statistical 7-day trend" stroke="#F59E0B" strokeWidth={2} dot={false} strokeDasharray="5 4" />
+                    {mlForecast?.available && (
+                      <Line dataKey="mlForecast" name="Tribuo ML forecast" stroke="#10B981" strokeWidth={2.5} dot={{ r: 3 }} />
+                    )}
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
               {!sales?.forecastAvailable && (
                 <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  A forecast needs at least 14 days of revenue history; it is not shown yet.
+                  A statistical trend forecast needs at least 14 days of revenue history; it is not shown yet.
                 </p>
               )}
+
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 6, background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <strong style={{ fontSize: 13 }}>Tribuo Machine Learning Sales Forecast</strong>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                      {mlLoading
+                        ? 'Checking ML model status...'
+                        : mlForecast
+                          ? `Method: ${mlForecast.predictionMethod === 'TRIBUO_RANDOM_FOREST_REGRESSION' ? 'Random Forest Regression (Tribuo)' : 'Statistical fallback / unavailable'} · Status: ${mlForecast.status}${mlForecast.modelVersion ? ` · v${mlForecast.modelVersion}` : ''}`
+                          : 'ML forecast service unavailable; showing statistical trend.'}
+                    </div>
+                  </div>
+                  {user?.role === 'OWNER' && (
+                    <button
+                      type="button"
+                      onClick={handleTrainMlModel}
+                      className="btn btn-secondary"
+                      disabled={training || loading}
+                      style={{ fontSize: 12, padding: '6px 12px' }}
+                    >
+                      {training ? 'Training ML Model...' : 'Train ML Model'}
+                    </button>
+                  )}
+                </div>
+
+                {trainNotice && (
+                  <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--accent-blue)' }}>{trainNotice}</p>
+                )}
+
+                {mlForecast && !mlForecast.available && (
+                  <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
+                    {mlForecast.message}
+                  </p>
+                )}
+
+                {mlForecast?.dataSufficiency && (
+                  <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+                    History: {mlForecast.dataSufficiency.operationalDays} operational day(s) ({mlForecast.dataSufficiency.nonZeroSalesDays} with sales)
+                    {mlForecast.dataSufficiency.historyStartDate && mlForecast.dataSufficiency.historyEndDate
+                      ? ` · ${mlForecast.dataSufficiency.historyStartDate} to ${mlForecast.dataSufficiency.historyEndDate}`
+                      : ''}
+                  </div>
+                )}
+
+                {mlForecast?.evaluation && (
+                  <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginTop: 10 }}>
+                    <div className="summary-card">
+                      <h4>Validation MAE</h4>
+                      <p className="summary-value" style={{ fontSize: 15 }}>{money(mlForecast.evaluation.mae)}</p>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Baseline: {money(mlForecast.evaluation.baselineMae)}</span>
+                    </div>
+                    <div className="summary-card">
+                      <h4>Validation RMSE</h4>
+                      <p className="summary-value" style={{ fontSize: 15 }}>{money(mlForecast.evaluation.rmse)}</p>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Baseline: {money(mlForecast.evaluation.baselineRmse)}</span>
+                    </div>
+                    <div className="summary-card">
+                      <h4>Validation WAPE</h4>
+                      <p className="summary-value" style={{ fontSize: 15 }}>
+                        {mlForecast.evaluation.wape != null ? percent(mlForecast.evaluation.wape) : '—'}
+                      </p>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Unseen test error</span>
+                    </div>
+                    <div className="summary-card">
+                      <h4>Forecast Bias</h4>
+                      <p className="summary-value" style={{ fontSize: 15 }}>{money(mlForecast.evaluation.forecastBias)}</p>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        {mlForecast.evaluation.validationStartDate} to {mlForecast.evaluation.validationEndDate}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginTop: 16 }}>
                 <div>
                   <h4 style={{ fontSize: 13 }}>Top-selling products</h4>
