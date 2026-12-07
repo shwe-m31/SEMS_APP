@@ -1,7 +1,9 @@
 package com.sems.service;
 
 import com.sems.entity.*;
+import com.sems.ml.SalesPredictionService;
 import com.sems.repository.*;
+import com.sems.security.AccessControlService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +23,15 @@ public class AiAnalyticsService {
     private final AttendanceRepository attendanceRepository;
     private final BranchRepository branchRepository;
     private final WorkerRepository workerRepository;
+    private final AccessControlService accessControl;
+    private final SalesPredictionService salesPredictionService;
     
     public AiAnalyticsService(AiPredictionRepository predictionRepository, AiAnomalyRepository anomalyRepository,
                              SalesRepository salesRepository, InventoryRepository inventoryRepository,
                              TaskRepository taskRepository, AttendanceRepository attendanceRepository,
-                             BranchRepository branchRepository, WorkerRepository workerRepository) {
+                             BranchRepository branchRepository, WorkerRepository workerRepository,
+                             AccessControlService accessControl,
+                             SalesPredictionService salesPredictionService) {
         this.predictionRepository = predictionRepository;
         this.anomalyRepository = anomalyRepository;
         this.salesRepository = salesRepository;
@@ -34,6 +40,8 @@ public class AiAnalyticsService {
         this.attendanceRepository = attendanceRepository;
         this.branchRepository = branchRepository;
         this.workerRepository = workerRepository;
+        this.accessControl = accessControl;
+        this.salesPredictionService = salesPredictionService;
     }
     
     // AI Feature 1: Inventory Demand Forecasting
@@ -99,11 +107,10 @@ public class AiAnalyticsService {
         return result;
     }
     
-    // AI Feature 2: Sales Trend Prediction
+    // AI Feature 2: Sales Trend Prediction (uses approved Tribuo ML model when available, statistical fallback otherwise)
     @Transactional
     public Map<String, Object> predictSalesTrend(Long branchId) {
-        Branch branch = branchRepository.findById(branchId).orElse(null);
-        if (branch == null) return null;
+        Branch branch = accessControl.checkBranch(branchId);
         
         // Get historical sales data for the past 30 days
         LocalDate endDate = LocalDate.now();
@@ -114,32 +121,57 @@ public class AiAnalyticsService {
         BigDecimal totalSales = historicalSales.stream()
             .map(Sales::getAmount)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
-        // Calculate average daily sales
-        BigDecimal avgDailySales = totalSales.divide(BigDecimal.valueOf(30), 2, RoundingMode.HALF_UP);
-        
-        // Predict sales for next week (7 days)
-        BigDecimal predictedSales = avgDailySales.multiply(BigDecimal.valueOf(7));
+
+        Map<String, Object> mlForecast = salesPredictionService.getSalesForecast(branchId, 7);
+        boolean mlAvailable = Boolean.TRUE.equals(mlForecast.get("available"));
+
+        BigDecimal predictedSales;
+        String method;
+        Long modelId = null;
+        Integer modelVersion = null;
+
+        if (mlAvailable) {
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> days = (List<Map<String, Object>>) mlForecast.get("forecasts");
+            predictedSales = days.stream()
+                    .map(d -> (BigDecimal) d.get("predictedRevenue"))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(2, RoundingMode.HALF_UP);
+            method = SalesPredictionService.METHOD_TRIBUO_RF;
+            modelId = mlForecast.get("modelId") instanceof Number n ? n.longValue() : null;
+            modelVersion = mlForecast.get("modelVersion") instanceof Number n ? n.intValue() : null;
+        } else {
+            BigDecimal avgDailySales = totalSales.divide(BigDecimal.valueOf(30), 2, RoundingMode.HALF_UP);
+            predictedSales = avgDailySales.multiply(BigDecimal.valueOf(7));
+            method = "STATISTICAL_MOVING_AVERAGE";
+        }
         
         // Calculate trend
+        BigDecimal weeklyBaseline = totalSales.divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP);
         String trend;
-        if (predictedSales.compareTo(totalSales.divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP)) > 0) {
+        if (predictedSales.compareTo(weeklyBaseline) > 0) {
             trend = "INCREASING";
-        } else if (predictedSales.compareTo(totalSales.divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP)) < 0) {
+        } else if (predictedSales.compareTo(weeklyBaseline) < 0) {
             trend = "DECREASING";
         } else {
             trend = "STABLE";
         }
         
-        // Generate prediction
+        // Record prediction
         AiPrediction prediction = new AiPrediction();
         prediction.setBranch(branch);
-        prediction.setPredictionType(AiPrediction.PredictionType.SALES_TREND);
+        prediction.setPredictionType(mlAvailable
+                ? AiPrediction.PredictionType.ML_SALES_FORECAST
+                : AiPrediction.PredictionType.SALES_TREND);
         prediction.setCurrentValue(totalSales);
         prediction.setPredictedValue(predictedSales);
         prediction.setPredictionDate(LocalDate.now().plusDays(7));
-        prediction.setConfidenceLevel(BigDecimal.valueOf(70.00));
-        prediction.setRecommendation("Sales trend is " + trend.toLowerCase() + ". Predicted sales for next week: ₹" + predictedSales);
+        prediction.setModelId(modelId);
+        prediction.setModelVersion(modelVersion);
+        prediction.setPredictionMethod(method);
+        prediction.setForecastHorizonDays(7);
+        prediction.setEvaluationStatus(mlAvailable ? "APPROVED_MODEL" : "STATISTICAL_FALLBACK");
+        prediction.setRecommendation("Sales trend is " + trend.toLowerCase() + ". Predicted sales for next 7 days: ₹" + predictedSales);
         
         predictionRepository.save(prediction);
         
@@ -148,9 +180,12 @@ public class AiAnalyticsService {
         result.put("predictedSales", predictedSales);
         result.put("trend", trend);
         result.put("predictionDate", LocalDate.now().plusDays(7));
-        result.put("confidenceLevel", 70.00);
+        result.put("predictionMethod", method);
+        result.put("modelId", modelId);
+        result.put("modelVersion", modelVersion);
+        result.put("evaluation", mlForecast.get("evaluation"));
         result.put("recommendation", prediction.getRecommendation());
-        result.put("isPrototype", true);
+        result.put("isPrototype", !mlAvailable);
         
         return result;
     }

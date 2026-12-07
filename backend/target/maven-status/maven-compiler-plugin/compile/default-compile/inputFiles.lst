@@ -2,6 +2,7 @@ C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\Worker
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\dto\LoginRequest.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\Logistics.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\InsightsController.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\SalesForecastProperties.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\InventoryRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\ShiftRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\service\WorkerShiftService.java
@@ -50,7 +51,9 @@ C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\util\PasswordGene
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\AdminController.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\DashboardController.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\NotificationRepository.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\MlModelMetadataRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\WorkerShift.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\SalesFeatureService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\Product.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\AiAnomalyRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\BranchController.java
@@ -82,12 +85,14 @@ C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\AiPredicti
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\security\UserPrincipal.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\OrganizationRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\dto\JwtResponse.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\MlForecastController.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\service\AttendanceService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\service\ShiftService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\dto\ApiResponse.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\RestaurantOrderItem.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\SalesRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\BranchRepository.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\SalesTrainingService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\service\BillingService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\ExpenseRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\ExpenseController.java
@@ -104,8 +109,11 @@ C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\Billin
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\security\AccessControlService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\TaskController.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\Sales.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\SalesPredictionService.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\repository\SupplierRepository.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\service\DashboardService.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\SalesTrainingScheduler.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\MlModelMetadata.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\Task.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\controller\SalesController.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\dto\OwnerRegistrationResponse.java
@@ -113,3 +121,4 @@ C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\WorkerDesi
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\InventoryTransaction.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\config\DemoDataSeeder.java
 C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\entity\Supplier.java
+C:\Users\shwet\Desktop\SEMS_APP\backend\src\main\java\com\sems\ml\ModelManagementService.java

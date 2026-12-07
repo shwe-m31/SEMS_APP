@@ -1,15 +1,20 @@
 com\sems\controller\AiAnalyticsController.class
+com\sems\ml\SalesFeatureService$DailyFeatureRow.class
 com\sems\service\TaskService.class
 com\sems\service\WorkerService.class
 com\sems\repository\TaskRepository.class
 com\sems\repository\WorkerIssueRepository.class
+com\sems\ml\SalesFeatureService$PreparedSalesDataset.class
 com\sems\entity\Admin.class
 com\sems\entity\Shift.class
 com\sems\SemsApplication.class
 com\sems\dto\ChangePasswordRequest.class
+com\sems\entity\MlModelMetadata$ModelScope.class
 com\sems\repository\InventoryTransactionRepository.class
 com\sems\entity\AiAnomaly.class
+com\sems\ml\SalesPredictionService.class
 com\sems\config\GlobalExceptionHandler.class
+com\sems\entity\MlModelMetadata$ModelStatus.class
 com\sems\entity\Product.class
 com\sems\entity\Inventory$InventoryCategory.class
 com\sems\repository\UserRepository.class
@@ -18,10 +23,13 @@ com\sems\security\AccessControlService$Actor.class
 com\sems\service\SalesService.class
 com\sems\controller\WorkerController.class
 com\sems\security\JwtTokenProvider.class
+com\sems\ml\ModelManagementService.class
 com\sems\service\AdminService.class
 com\sems\service\BillingService.class
 com\sems\repository\BillRepository.class
 com\sems\entity\Task.class
+com\sems\repository\MlModelMetadataRepository.class
+com\sems\ml\SalesTrainingService.class
 com\sems\repository\InventoryRepository.class
 com\sems\realtime\RealtimeHub.class
 com\sems\controller\BranchController.class
@@ -32,6 +40,7 @@ com\sems\entity\Bill.class
 com\sems\entity\Attendance.class
 com\sems\entity\Notification$NotificationType.class
 com\sems\entity\WorkerIssue.class
+com\sems\ml\SalesFeatureService.class
 com\sems\entity\Expense.class
 com\sems\repository\AttendanceRepository.class
 com\sems\config\DemoDataSeeder$Item.class
@@ -48,6 +57,7 @@ com\sems\dto\WorkerCreationRequest.class
 com\sems\service\RestaurantOrderService.class
 com\sems\entity\BillItem.class
 com\sems\security\JwtAuthenticationEntryPoint.class
+com\sems\ml\SalesTrainingService$TrainingResult.class
 com\sems\service\AttendanceService.class
 com\sems\util\PasswordHashGenerator.class
 com\sems\entity\Worker$WorkerStatus.class
@@ -59,6 +69,7 @@ com\sems\controller\DashboardController.class
 com\sems\dto\OwnerRegistrationResponse$AdminSummary.class
 com\sems\controller\AttendanceController.class
 com\sems\dto\OwnerRegistrationResponse$OrganizationSummary.class
+com\sems\ml\SalesTrainingService$EvaluationMetrics.class
 com\sems\service\ShiftService.class
 com\sems\service\AiAnalyticsService.class
 com\sems\repository\NotificationRepository.class
@@ -73,7 +84,9 @@ com\sems\dto\RegisterRequest.class
 com\sems\entity\Branch.class
 com\sems\entity\Expense$ExpenseCategory.class
 com\sems\controller\TaskController.class
+com\sems\ml\SalesForecastProperties.class
 com\sems\controller\NotificationController.class
+com\sems\controller\MlForecastController.class
 com\sems\security\AccessControlService$1.class
 com\sems\service\LogisticsService.class
 com\sems\controller\AuthController.class
@@ -86,6 +99,7 @@ com\sems\entity\WorkerDesignation.class
 com\sems\entity\Notification.class
 com\sems\entity\Logistics.class
 com\sems\dto\OwnerRegistrationResponse$OwnerSummary.class
+com\sems\entity\MlModelMetadata.class
 com\sems\entity\AiAnomaly$AnomalyType.class
 com\sems\dto\OwnerRegistrationRequest$AdminDetails.class
 com\sems\controller\InsightsController.class
@@ -106,7 +120,10 @@ com\sems\controller\BillingController.class
 com\sems\controller\LogisticsController.class
 com\sems\service\NotificationService.class
 com\sems\dto\WorkerCreationResponse.class
+com\sems\ml\SalesForecastProperties$SalesForecast.class
 com\sems\dto\OwnerRegistrationRequest.class
+com\sems\ml\ModelManagementService$LoadedModel.class
+com\sems\ml\SalesTrainingScheduler.class
 com\sems\controller\ShiftController.class
 com\sems\controller\InventoryController.class
 com\sems\repository\SalesRepository.class

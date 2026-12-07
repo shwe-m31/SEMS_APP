@@ -42,11 +42,29 @@ public class AiPrediction {
     @Column(columnDefinition = "TEXT")
     private String recommendation;
 
+    @Column(name = "model_id")
+    private Long modelId;
+
+    @Column(name = "model_version")
+    private Integer modelVersion;
+
+    @Column(name = "prediction_method", length = 64)
+    private String predictionMethod;
+
+    @Column(name = "forecast_horizon_days")
+    private Integer forecastHorizonDays;
+
+    @Column(name = "actual_value")
+    private BigDecimal actualValue;
+
+    @Column(name = "evaluation_status", length = 32)
+    private String evaluationStatus;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
     public enum PredictionType {
-        INVENTORY_DEMAND, SALES_TREND, PRODUCTIVITY
+        INVENTORY_DEMAND, SALES_TREND, PRODUCTIVITY, ML_SALES_FORECAST
     }
 }
