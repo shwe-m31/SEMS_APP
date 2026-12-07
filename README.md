@@ -1,4 +1,4 @@
-# SEMS - Smart Enterprise Management System
+# YourHub 360 - A Centralized Enterprise Management System
 
 **Multi-tenant, multi-industry business management for retail MSMEs** — branches, workforce, inventory,
 billing, expenses, logistics, real-time operations, statistical AI insights and professional reports in one platform.
