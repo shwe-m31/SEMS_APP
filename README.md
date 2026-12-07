@@ -1,143 +1,66 @@
-# YourHub 360
+# SEMS - Smart Enterprise Management System
 
-**An Integrated Enterprise Management Platform for Multi-Branch Retail Operations.**
+**Multi-tenant, multi-industry business management for retail MSMEs** — branches, workforce, inventory,
+billing, expenses, logistics, real-time operations, statistical AI insights and professional reports in one platform.
 
----
-
-## 1. Project Introduction
-
-**YourHub 360** (built on the SEMS codebase) is a multi-tenant, multi-branch enterprise management platform designed to coordinate retail business operations across multiple branches. It unifies workforce administration, inventory control, point-of-sale billing, expense tracking, logistics, real-time notifications, business reports, statistical business intelligence, and Tribuo-powered sales forecasting in a single web application.
-
-The platform connects three operational tiers under strict organization-level isolation:
-- **Business Owners** oversee all branches in their organization, manage admins and workers, monitor consolidated financials, and trigger ML model training.
-- **Branch Admins** manage day-to-day operations, staff, tasks, shifts, billing, expenses, and stock within their assigned branch.
-- **Workers** view their assigned tasks, check in/out for attendance, check their shift schedules, update operational records, and receive real-time notifications.
+Built with **Spring Boot 3.1.5 + MySQL 8 + React 18**. Existing architecture, pages and design language are preserved;
+the platform has been extended into a fully interconnected, organization-isolated demonstration application.
 
 ---
 
-## 2. Core Features
+## Demo organizations
 
-- **Role-Based Dashboards**: Dedicated Owner, Admin, and Worker consoles displaying KPI summaries, revenue/expense trends, branch comparisons, low-stock alerts, and pending tasks.
-- **Branch Management**: Create, update, and monitor branches with branch codes, locations, and categories (`OWNER`).
-- **Admin Management**: Provision and manage branch administrators with one-time temporary password resets (`OWNER`).
-- **Worker Management**: Add, update, and manage branch staff, employee IDs, and designations (`OWNER`, `ADMIN`).
-- **Task Management**: Assign and reassign tasks, track status transitions (`PENDING` → `ACCEPTED` → `IN_PROGRESS` → `COMPLETED`), progress percentages, completion notes, status history, and overdue detection.
-- **Attendance Management**: Worker check-in and check-out, shift-based late detection, duplicate check-in prevention, and admin status corrections.
-- **Shift Management**: Assign morning, afternoon, evening, and night shifts per worker with conflict validation.
-- **Inventory Management**: Track stock quantities, minimum/maximum thresholds, batch numbers, expiry dates, suppliers, valuations, low/critical stock alerts, and an immutable `inventory_transactions` ledger.
-- **Billing and Sales**: Transactional bill creation that generates bill items, sales records, stock deductions, inventory ledger entries, and revenue updates in a single transaction (with compensating stock reversal on bill deletion).
-- **Expense Management**: Categorized, branch-scoped, dated operating expense tracking and trend summaries.
-- **Logistics Management**: Track supplier and branch shipments with dispatch/receive workflows, expected vs. actual delivery dates, and delay monitoring.
-- **Real-Time Notifications**: Role-targeted alerts for tasks, stock levels, sales, attendance, deliveries, and operational anomalies.
-- **AI Insights**: Statistical business intelligence (`InsightsService`) paired with Tribuo Random Forest daily sales forecasting (`SalesTrainingService` / `SalesPredictionService`).
-- **Business Reports**: Filterable operational and financial reports with charts, tables, CSV export (UTF-8 BOM for ₹ currency compatibility in Excel), and browser print-to-PDF support.
-- **Application Settings**: Account, organization, and display theme (light/dark) preferences.
+Seven independent businesses are seeded in the same database, each with its own branches, users, products,
+inventory, suppliers, sales history, expenses, tasks, attendance, shifts and logistics:
 
----
+| # | Business | Category | City |
+|---|---|---|---|
+| 1 | Hello World Bakery | Bakery | Chennai |
+| 2 | Spice Garden | Restaurant | Coimbatore |
+| 3 | FreshMart | Supermarket | Bengaluru |
+| 4 | Urban Threads | Textile & Clothing | Chennai |
+| 5 | Brew & Bean | Cafe | Hyderabad |
+| 6 | City Electronics | Electronics Retail | Mumbai |
+| 7 | Green Basket | Grocery Store | Pune |
 
-## 3. Role-Based Access
+Every business has **1 owner, 2 branch admins and 6 workers**, each assigned to a branch, with unique emails,
+employee IDs, BCrypt-hashed passwords and role-appropriate designations.
 
-Access control is enforced on the backend by `AccessControlService` using the authenticated JWT principal on every request:
+**Demo password: `Demo@123`** — full account list in [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
 
-| Role | Scope | Permissions & Restrictions |
-|---|---|---|
-| **OWNER** | Entire organization (all its branches) | Full read/write access across their organization's branches, admins, workers, financials, reports, AI insights, and ML model training (`POST /api/ai/ml/train`). Cross-organization IDs are rejected. |
-| **ADMIN** | Single assigned branch | Manages workers, tasks, shifts, attendance, inventory, billing, expenses, logistics, reports, and AI insights for their assigned branch only. Requests targeting another branch are rejected. Cannot trigger ML training. |
-| **WORKER** | Single assigned branch (own records) | Views own tasks, updates task progress/completion, checks in/out for attendance, views assigned shifts, views branch inventory/logistics, and receives notifications. Denied access to owner/admin financial, reporting, and AI/ML endpoints. |
+> The seeder is idempotent and never duplicates organizations or overwrites existing history.
+> A pre-existing `FreshBake Foods` organization (from the original seed) is left untouched.
 
 ---
 
-## 4. AI Insights
+## Technology stack
 
-YourHub 360 clearly separates **statistical/rule-based analysis** from **machine-learning predictions** and does **not** use LLMs, RAG, or generative AI.
+**Backend:** Java 17, Spring Boot 3.1.5, Spring Security + JWT, Spring Data JPA/Hibernate, MySQL 8,
+raw Spring WebSocket, Maven.
+**Frontend:** React 18 (Create React App), React Router 6, Axios, Recharts.
 
-### Statistical & Rule-Based Intelligence (`InsightsService`)
-Computed directly from recorded MySQL data:
-- **Sales Performance & Revenue Trends**: Daily/period revenue, growth percentage vs. prior period, top-selling and low-performing products, peak trading day, branch comparison, and a 7-day least-squares linear trend estimate (requires ≥ 14 days of history).
-- **Inventory Consumption & Depletion**: 30-day average daily usage, estimated days to depletion, suggested reorder quantities, and expiry alerts.
-- **Expense Trends**: Category-level spend vs. the previous period.
-- **Workforce Productivity**: Task completion rates, overdue task counts, attendance rates, and late arrivals.
-- **Operational Anomaly Detection**: Rule-based detection for sales drops, rapid stock depletion, expense spikes, and delayed logistics with severity and recommended actions.
-- **Data Sufficiency Indicators**: Explicit insufficient-data notices whenever history is limited.
+## Project structure
 
-### Tribuo Machine Learning Sales Forecasting
-- **Algorithm**: Random Forest Regression (`org.tribuo:tribuo-regression-tree`, Tribuo 4.3.2) trained on branch-level daily aggregated sales with lag, rolling average, weekday seasonality, and calendar features.
-- **Evaluation & Safeguards**: Chronological train/validation split (no future-data leakage), evaluated using MAE, RMSE, WAPE, and Forecast Bias against a 7-day moving average baseline. Models are promoted and persisted as Protobuf `.tribuo` files only if they outperform or match the baseline.
-
----
-
-## 5. Real-Time Architecture
-
-- Authenticated raw Spring WebSocket endpoint at `/ws?token=<JWT>` (`RealtimeHub`).
-- Events are routed only to authorized users within the matching organization/branch.
-- The React frontend (`RealtimeContext`) automatically reconnects on disconnect and falls back to periodic REST API polling so the database remains the single source of truth.
-
----
-
-## 6. Technology Stack
-
-### Backend
-- **Java 17**
-- **Spring Boot 3.1.5** (Web, Security, Data JPA, Validation, WebSocket, Scheduling)
-- **JWT Authentication** (`jjwt` 0.11.5)
-- **Hibernate / Spring Data JPA**
-- **MySQL 8** (`mysql-connector-j`)
-- **Oracle Tribuo 4.3.2** (`tribuo-regression-tree`)
-- **Maven**
-
-### Frontend
-- **React 18** (Create React App / `react-scripts`)
-- **React Router 6**
-- **Axios**
-- **Recharts**
-
----
-
-## 7. System Architecture
-
-```mermaid
-flowchart LR
-    UI["React 18 SPA (Axios + Recharts)"] -->|"HTTPS / REST + JWT"| API["Spring Boot 3.1.5 API"]
-    UI <-->|"WSS /ws?token=JWT"| WS["RealtimeHub (WebSocket)"]
-    API --> SEC["Spring Security + AccessControlService"]
-    SEC --> SVC["Business Services + InsightsService"]
-    SEC --> ML["Tribuo ML Services (Train / Predict)"]
-    SVC --> DB[("MySQL 8 (sems_db)")]
-    ML --> DB
-    ML --> ART["Protobuf Artifacts (.tribuo)"]
 ```
-
----
-
-## 8. Project Structure
-
-```text
 SEMS_APP/
 ├── backend/
-│   ├── pom.xml
 │   └── src/main/java/com/sems/
-│       ├── config/        # GlobalExceptionHandler, WebSocketConfig, DemoDataSeeder
-│       ├── controller/    # REST controllers (Auth, Dashboard, Operations, Insights, MlForecast)
-│       ├── dto/           # Request/response DTOs
-│       ├── entity/        # JPA entities (Organization, Branch, Sales, MlModelMetadata, etc.)
-│       ├── ml/            # Tribuo feature extraction, training, model management, prediction, scheduler
-│       ├── realtime/      # Authenticated WebSocket hub
-│       ├── repository/    # Spring Data JPA repositories
-│       ├── security/      # JWT provider/filter, SecurityConfig, AccessControlService
-│       └── service/       # Business logic, InsightsService, ReportsService, BillingService
+│       ├── config/        # security, WebSocket, demo seeder
+│       ├── controller/    # REST APIs
+│       ├── entity/        # JPA entities
+│       ├── repository/    # Spring Data repositories
+│       ├── security/      # JWT + AccessControlService (tenant isolation)
+│       ├── service/       # business logic, dashboards, insights, reports
+│       └── realtime/      # authenticated WebSocket hub
+├── frontend/src/
+│   ├── components/        # AppShell and shared UI
+│   ├── context/           # AuthContext, RealtimeContext
+│   ├── pages/             # dashboards, operations, insights, reports
+│   └── services/api.js    # API client
 ├── database/
-│   ├── sems_schema.sql
-│   ├── migration_v2.sql
-│   └── migration_v3_multitenant.sql
-├── docs/
-│   └── TRIBUO_ML_INTEGRATION.md
-├── frontend/
-│   ├── package.json
-│   └── src/
-│       ├── components/    # AppShell, BrandLogo, ProtectedRoute
-│       ├── context/       # AuthContext, RealtimeContext, ThemeContext
-│       ├── pages/         # Role dashboards, operations, AiInsights, Reports, Settings
-│       └── services/      # Axios client and API modules (api.js)
+│   ├── sems_schema.sql            # base schema
+│   ├── migration_v2.sql           # username / branch / category fields
+│   └── migration_v3_multitenant.sql  # tasks workflow, suppliers, inventory/product fields, indexes
 ├── DEMO_CREDENTIALS.md
 ├── SETUP_AND_DEPLOYMENT.md
 └── README.md
@@ -145,100 +68,165 @@ SEMS_APP/
 
 ---
 
-## 9. Installation and Setup
+## Quick start
 
 ### Prerequisites
-- Java 17+
-- Maven 3.6+
-- Node.js 18+ and npm
+
+- Java 17+, Maven 3.6+
+- Node.js 18+
 - MySQL 8+
 
-### 1. Database Setup
+### 1. Database
+
 ```sql
 CREATE DATABASE sems_db;
 ```
-Apply the schema and migrations (or allow Hibernate `ddl-auto=update` to initialize/update tables):
+
+Apply the base schema and migrations (or let Hibernate create/update the schema):
+
 ```bash
-mysql -u root -p sems_db < database/sems_schema.sql
-mysql -u root -p sems_db < database/migration_v2.sql
-mysql -u root -p sems_db < database/migration_v3_multitenant.sql
+mysql -u root -p < database/sems_schema.sql
+mysql -u root -p < database/migration_v2.sql
+mysql -u root -p < database/migration_v3_multitenant.sql
 ```
 
-### 2. Backend Configuration
-Configured via `backend/src/main/resources/application.properties` and environment variables:
+### 2. Backend configuration
+
+Configuration is environment-driven (`backend/src/main/resources/application.properties`):
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `jdbc:mysql://localhost:3306/sems_db?...` | MySQL JDBC URL |
-| `DATABASE_USERNAME` | `root` | Database username |
-| `DATABASE_PASSWORD` | *(dev default in properties)* | Database password (always override in production) |
-| `JWT_SECRET` | *(dev default in properties)* | HS512 JWT signing secret (override in production) |
-| `PORT` | `8080` | Backend HTTP port |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Allowed frontend origins |
-| `SEMS_DEMO_SEED` | `true` | Set `false` to disable demo data seeding |
-| `SEMS_ML_STORAGE_DIR` | `storage/ml-models` | Directory for Tribuo `.tribuo` model artifacts |
-| `SEMS_ML_SCHEDULING_ENABLED` | `true` | Enable/disable weekly ML retraining scheduler |
+| `DATABASE_URL` | `jdbc:mysql://localhost:3306/sems_db?...` | JDBC URL |
+| `DATABASE_USERNAME` | `root` | DB user |
+| `DATABASE_PASSWORD` | *(empty)* | DB password — always set this |
+| `JWT_SECRET` | dev-only default | HS512 signing key (override in production) |
+| `PORT` | `8080` | HTTP port |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Allowed SPA origins |
+| `SEMS_DEMO_SEED` | `true` | Set `false` to disable demo seeding |
 
-### 3. Start Backend
+### 3. Run backend
+
 ```bash
 cd backend
 mvn spring-boot:run
 ```
-Backend runs at `http://localhost:8080/api` (WebSocket at `ws://localhost:8080/ws?token=<JWT>`).
 
-### 4. Start Frontend
+API: `http://localhost:8080/api` · WebSocket: `ws://localhost:8080/ws?token=<JWT>`
+
+On first start the demo seeder creates the seven businesses with ~90 days of deterministic operational data.
+Set `SEMS_DEMO_SEED=false` (or `sems.demo.seed=false`) to skip seeding.
+
+### 4. Run frontend
+
 ```bash
 cd frontend
 npm install
 npm start
 ```
-Frontend runs at `http://localhost:3000` (configure `REACT_APP_API_URL` if targeting a non-default backend URL).
+
+Frontend: `http://localhost:3000`. Override the API base with `REACT_APP_API_URL` (default `http://localhost:8080/api`);
+the WebSocket endpoint is derived from it at `/ws`.
 
 ---
 
-## 10. Demo Accounts
+## What the platform does
 
-When `sems.demo.seed=true`, `DemoDataSeeder` idempotently seeds 7 sample retail businesses (each with 1 Owner, 2 Admins, 6 Workers, and ~90 days of operational history).
+### Multi-tenant isolation (backend-enforced)
 
-Refer to [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md) for the full list of demo accounts and roles. Do not enable demo seeding in production.
+`AccessControlService` derives the organization, branch and worker scope from the JWT principal on every request:
+
+- **Owner** — any branch of their own organization only. Cross-organization branch IDs are rejected.
+- **Admin** — pinned to their assigned branch; a different `branchId` in the request is rejected.
+- **Worker** — own branch, own tasks/attendance/shift only; cannot touch another worker's records.
+
+Controllers never trust client-supplied `organizationId`, `branchId`, `workerId`, task or bill IDs without this check.
+
+### Interconnected workflows
+
+- **Tasks** — create/assign/reassign, accept → in-progress → complete, progress %, completion notes,
+  status history, overdue sweep, notifications and real-time events. Workers cannot change priority, assignment or others' tasks.
+- **Attendance** — worker check-in/check-out, late detection from shift start, duplicate prevention,
+  admin status correction, branch and monthly views; feeds admin/owner dashboards.
+- **Shifts** — morning/afternoon/evening/night assignment per worker with conflict validation.
+- **Inventory** — stock add/remove/adjust/purchase, min/max levels, expiry, batch, supplier, valuation,
+  immutable `inventory_transactions` ledger, low/critical alerts.
+- **Billing & sales** — transactional bill + bill items + sales records + stock deduction + ledger entry +
+  revenue analytics + notifications in one transaction. Bill deletion reverses stock with compensating transactions.
+- **Expenses** — categorized, branch-scoped, dated, with trend analytics.
+- **Logistics** — supplier/branch shipments with status, expected/actual dates, pending/delayed tracking.
+- **Notifications** — role-targeted task, stock, sales, attendance, delivery and anomaly events.
+
+### Real-time
+
+Authenticated raw WebSocket at `/ws?token=<JWT>` (no extra browser dependency, works with the existing CRA build).
+Events are addressed only to authorized users of the relevant organization/branch. The frontend reconnects
+automatically and falls back to periodic API refresh; the database remains the source of truth.
+
+### AI Insights (transparent statistics, not ML)
+
+`InsightsService` computes from real records:
+
+- Sales: daily/weekly/monthly revenue, growth, top/low products, peak periods, branch comparison.
+- Inventory: consumption rate, days-to-depletion, reorder suggestions, fast/slow/overstocked, expiry risk.
+- Workforce: completion rates, average completion time, attendance, late arrivals, overdue tasks by branch.
+- Expenses: category trends, month-over-month increases, share of revenue.
+- Anomalies: sales drops, discount patterns, rapid depletion, expense spikes, delayed logistics — with severity,
+  branch, supporting data, recommended action and review status.
+- Explicit **insufficient-data** messages and clear "actual vs forecast" labelling.
+
+### Reports
+
+Daily/monthly sales, revenue, expense, profitability, inventory, low-stock, attendance, worker productivity,
+task completion and logistics — with date/branch/category filters, summary cards, charts, tables and CSV export
+(UTF-8 BOM so ₹ renders correctly in Excel). PDF export uses the browser print dialog.
+
+### Role dashboards
+
+- **Owner** — revenue, expenses, estimated gross profit, branches, employees, sales, pending tasks, low stock,
+  revenue/expense trend, branch comparison, product performance, alerts, inventory/attendance summaries,
+  date and branch filters.
+- **Admin** — today/month sales, expenses, inventory, low/critical stock, workers present, pending/completed/overdue tasks,
+  worker performance, shift allocation, recent bills, delivery tracking, worker issues, notifications.
+- **Worker** — own tasks with actions, attendance check-in/out, assigned shift, working hours, task history,
+  notifications — no organization financial data or other workers' private records.
 
 ---
 
-## 11. Database and Data Management
+## Security notes
 
-- Base schema and incremental SQL scripts reside in `database/` (`sems_schema.sql`, `migration_v2.sql`, `migration_v3_multitenant.sql`).
-- `migration_v3_multitenant.sql` uses `information_schema` guards so re-execution is safe.
-- Hibernate `spring.jpa.hibernate.ddl-auto=update` is enabled for additive schema updates (such as `ml_model_metadata` and `ai_predictions` ML columns).
-- `DemoDataSeeder` checks for existing organizations and bills before seeding so existing data is never overwritten.
+- BCrypt password hashing; JWT authentication; role-based authorization.
+- No plaintext admin passwords in dashboard payloads. Password reset returns a one-time temporary credential
+  and sets `mustChangePassword`; the UI never displays stored passwords.
+- Input validation, JPA parameter binding (SQL-injection safe), centralized error handling.
+- Dashboard credentials (e.g. `Demo@123`) exist only in the database and documentation — never in frontend code.
+- Set `DATABASE_PASSWORD`, `JWT_SECRET` and `SEMS_DEMO_SEED=false` before any real deployment.
 
----
+## Tests
 
-## 12. Reports and Analytics
+```bash
+cd backend
+mvn test
+```
 
-`ReportsController` and `Reports.js` provide daily/monthly sales, revenue, expenses, profitability, inventory, low-stock, attendance, worker productivity, task completion, and logistics reports with date-range and branch filters, summary cards, Recharts visualizations, tables, UTF-8 BOM CSV export, and browser print-to-PDF.
+Covers tenant isolation (`AccessControlServiceTest`) and the end-to-end restaurant workflow
+(owner telemetry → admin → worker → order → inventory deduction → issue reporting).
 
----
+## Database migrations
 
-## 13. Security
+- `database/migration_v2.sql` — username, password-change flag, branch code/location/category.
+- `database/migration_v3_multitenant.sql` — task workflow columns and history, supplier master, inventory
+  max/expiry/batch/supplier/purchase price, product SKU/barcode/brand/variant/warranty, reporting indexes.
+  Guarded by `information_schema` checks, so re-running is safe.
 
-- **Authentication**: Stateless JWT (`Bearer` token) with HS512 signing.
-- **Password Security**: BCrypt hashing; admin/worker password resets issue a one-time temporary password and set `mustChangePassword`.
-- **Tenant Isolation**: `AccessControlService` derives organization, branch, and worker scope from the authenticated principal on every request.
-- **Input & Query Safety**: Bean validation (`spring-boot-starter-validation`), JPA parameterized queries, and centralized exception handling (`GlobalExceptionHandler`).
+Hibernate `ddl-auto=update` keeps existing data and adds new columns automatically for development.
 
----
+## Documentation
 
-## 14. Limitations
+- [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md) — every demo account per business, branch and role.
+- [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md) — local setup, seeding, verification scripts and deployment checklist.
 
-- PDF report export relies on the browser print dialog rather than a server-side PDF renderer.
-- Tribuo ML sales forecasting requires sufficient branch sales history (`min-history-days=45` by default) and does not incorporate external holiday calendars.
-- Statistical insights in `InsightsService` are deterministic aggregations and linear trend estimates, not deep learning or generative AI.
-- Demo seeding (`SEMS_DEMO_SEED=true`) should be disabled before deploying to a live production environment.
+## Limitations
 
----
-
-## Additional Documentation
-
-- [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md)
-- [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md)
-- [`docs/TRIBUO_ML_INTEGRATION.md`](docs/TRIBUO_ML_INTEGRATION.md)
+- Insights are statistical/rule-based, not a trained ML model; forecasts are clearly labelled.
+- PDF export uses the browser print dialog rather than a server-side PDF renderer.
+- Demo credentials must never be enabled in a production environment.
