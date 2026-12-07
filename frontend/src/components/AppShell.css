@@ -3,7 +3,11 @@
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
   background-color: var(--bg-secondary);
 }
 
@@ -12,11 +16,15 @@
   position: sticky;
   top: 0;
   z-index: 100;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   height: 68px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 0 28px;
   background-color: var(--bg-primary);
   border-bottom: 1px solid var(--border-subtle);
@@ -115,12 +123,15 @@
 .app-body {
   display: flex;
   flex: 1;
-  min-height: calc(100vh - 68px);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Sidebar */
 .app-sidebar {
   width: 248px;
+  height: 100%;
   flex-shrink: 0;
   background-color: var(--bg-primary);
   border-right: 1px solid var(--border-subtle);
@@ -128,6 +139,10 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 20px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1), padding 200ms ease, background-color 180ms ease, border-color 180ms ease;
 }
 
@@ -141,6 +156,7 @@
   flex-direction: column;
   gap: 6px;
   list-style: none;
+  flex: 1 0 auto;
 }
 
 .sidebar-link {
@@ -149,8 +165,9 @@
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  height: 42px;
-  padding: 0 14px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 14px;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: 14px;
@@ -158,9 +175,7 @@
   letter-spacing: -0.01em;
   text-decoration: none;
   border: 1px solid transparent;
-  transition: all 150ms ease;
-  white-space: nowrap;
-  overflow: hidden;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .sidebar-link-icon {
@@ -170,15 +185,25 @@
   flex-shrink: 0;
   width: 20px;
   height: 20px;
+  line-height: 0;
+}
+
+.sidebar-link-icon svg {
+  display: block;
 }
 
 .sidebar-link-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.25;
 }
 
 .app-sidebar.collapsed .sidebar-link {
+  width: 44px;
+  height: 42px;
+  margin: 0 auto;
   justify-content: center;
+  align-items: center;
   padding: 0;
   gap: 0;
 }
@@ -219,6 +244,8 @@
 }
 
 .sidebar-footer {
+  flex-shrink: 0;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
 }
@@ -234,9 +261,8 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 .org-summary-meta {
@@ -249,9 +275,12 @@
 .app-main-content {
   flex: 1;
   min-width: 0;
+  height: 100%;
   padding: 32px 36px;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
@@ -271,8 +300,11 @@
 
 @media (max-width: 900px) {
   .app-header {
-    padding: 0 16px;
-    height: 62px;
+    padding: 8px 14px;
+    gap: 8px 12px;
+    height: auto;
+    min-height: 62px;
+    flex-wrap: wrap;
   }
 
   .header-divider,
@@ -285,20 +317,27 @@
   }
 
   .app-sidebar {
-    position: fixed;
-    top: 62px;
+    position: absolute;
+    top: 0;
     bottom: 0;
+    height: 100%;
     left: -268px;
     z-index: 99;
     width: 256px !important;
     padding: 20px 14px !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     transition: left 220ms cubic-bezier(0.4, 0, 0.2, 1);
     box-shadow: var(--shadow-md);
   }
 
   .app-sidebar.collapsed .sidebar-link {
+    width: 100%;
+    margin: 0;
     justify-content: flex-start;
-    padding: 0 14px;
+    padding: 8px 14px;
     gap: 12px;
   }
 
@@ -316,8 +355,8 @@
 
   .mobile-backdrop.mobile-open {
     display: block;
-    position: fixed;
-    inset: 62px 0 0 0;
+    position: absolute;
+    inset: 0;
     background-color: rgba(13, 21, 32, 0.55);
     z-index: 98;
   }
@@ -327,12 +366,129 @@
   }
 }
 
+@media (max-width: 768px) {
+  .app-header {
+    padding: 10px 14px;
+  }
+
+  .header-brand-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .header-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
 @media (max-width: 640px) {
+  .app-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .header-brand-wrap {
+    gap: 10px;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .app-header .theme-toggle-btn {
+    height: 32px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
+  .app-header .btn-sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
   .header-user-badge {
-    padding: 3px 8px;
+    padding: 3px 10px;
+    gap: 6px;
+    max-width: 100%;
   }
 
   .user-name-text {
-    display: none;
+    font-size: 12px;
+    overflow-wrap: break-word;
+  }
+
+  .role-pill-badge {
+    height: 20px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .app-main-content {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sidebar-hamburger-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .yh-brand-logo--sm {
+    padding: 2px 8px;
+  }
+
+  .yh-brand-logo--sm .yh-brand-logo-img {
+    height: 28px;
+  }
+
+  .app-header .theme-toggle-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+
+  .app-header .btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .header-user-badge {
+    padding: 3px 8px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .role-pill-badge {
+    height: 19px;
+    padding: 0 6px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-header {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .header-brand-wrap {
+    gap: 8px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .yh-brand-logo--sm .yh-brand-logo-img {
+    height: 24px;
   }
 }

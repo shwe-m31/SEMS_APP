@@ -2,6 +2,8 @@
 
 .landing-page {
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: hidden;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   display: flex;
@@ -762,5 +764,33 @@
     flex-direction: column;
     gap: 12px;
     text-align: center;
+  }
+}
+
+@media (max-width: 540px) {
+  .landing-header {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .landing-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .hero-section {
+    padding: 48px 16px 56px;
+  }
+
+  .landing-section,
+  .landing-cta-section,
+  .landing-footer {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 }

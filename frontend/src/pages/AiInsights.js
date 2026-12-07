@@ -400,7 +400,7 @@ function AiInsights() {
                   </div>
                 )}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, marginTop: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 18, marginTop: 16 }}>
                 <div>
                   <h4 style={{ fontSize: 13 }}>Top-selling products</h4>
                   {(sales?.topProducts || []).length === 0 ? (
@@ -451,20 +451,20 @@ function AiInsights() {
               {!inventory?.sufficientData && (
                 <p className="no-anomalies">Inventory history is limited; depletion estimates are indicative.</p>
               )}
-              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 10 }}>
-                <div className="summary-card" style={{ minWidth: 140 }}>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 10 }}>
+                <div className="summary-card" style={{ flex: '1 1 140px', minWidth: 0 }}>
                   <h4>Stock Value</h4>
                   <p className="summary-value">{money(inventory?.stockValue)}</p>
                 </div>
-                <div className="summary-card" style={{ minWidth: 140 }}>
+                <div className="summary-card" style={{ flex: '1 1 140px', minWidth: 0 }}>
                   <h4>Low Stock</h4>
                   <p className="summary-value">{inventory?.lowStockCount ?? 0}</p>
                 </div>
-                <div className="summary-card" style={{ minWidth: 140 }}>
+                <div className="summary-card" style={{ flex: '1 1 140px', minWidth: 0 }}>
                   <h4>Critical</h4>
                   <p className="summary-value">{inventory?.criticalCount ?? 0}</p>
                 </div>
-                <div className="summary-card" style={{ minWidth: 140 }}>
+                <div className="summary-card" style={{ flex: '1 1 140px', minWidth: 0 }}>
                   <h4>Expiring ≤ 7 days</h4>
                   <p className="summary-value">{inventory?.expiringWithin7Days ?? 0}</p>
                 </div>

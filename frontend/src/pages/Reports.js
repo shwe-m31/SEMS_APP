@@ -216,7 +216,7 @@ function Reports() {
 
           <div className="report-summary">
             <h3>Summary</h3>
-            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12 }}>
+            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 12 }}>
               {Object.entries(report.summary || {}).map(([key, value]) => (
                 <div className="summary-card" key={key}>
                   <h4>{summaryLabel(key)}</h4>

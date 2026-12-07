@@ -201,7 +201,7 @@ function AdminDashboard() {
       </div>
 
       <div className="section" style={{ marginTop: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
           <div>
             <h3>Inventory Alerts</h3>
             {(!dashboardData?.inventoryAlerts || dashboardData.inventoryAlerts.length === 0) ? (
@@ -225,7 +225,7 @@ function AdminDashboard() {
           </div>
           <div>
             <h3>Delivery Tracking</h3>
-            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 95px), 1fr))', gap: 10 }}>
               <div className="summary-card"><h4>Pending</h4><p className="summary-value">{dashboardData?.deliveryTracking?.pending ?? 0}</p></div>
               <div className="summary-card"><h4>In transit</h4><p className="summary-value">{dashboardData?.deliveryTracking?.inTransit ?? 0}</p></div>
               <div className="summary-card"><h4>Delayed</h4><p className="summary-value" style={{ color: 'var(--danger)' }}>{dashboardData?.deliveryTracking?.delayed ?? 0}</p></div>

@@ -536,7 +536,7 @@ function WorkerDashboard() {
               </div>
 
               {/* Filter Row */}
-              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '16px' }}>
+              <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px', marginBottom: '16px' }}>
                 <input
                   type="text"
                   placeholder="Search product name, SKU, or category..."
@@ -1300,7 +1300,7 @@ function WorkerDashboard() {
               </button>
             </div>
             <form onSubmit={handleSubmitTableOrder}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
+              <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '16px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
                     Table Selection
@@ -1464,7 +1464,7 @@ function WorkerDashboard() {
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
                   Payment Method
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 95px), 1fr))', gap: '10px' }}>
                   {['CASH', 'UPI', 'CARD'].map(method => (
                     <button
                       key={method}

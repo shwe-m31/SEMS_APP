@@ -272,7 +272,7 @@ function OwnerDashboard() {
       </div>
 
       <div className="section" style={{ marginTop: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 18 }}>
           <div>
             <h3>Operational Alerts</h3>
             {(dashboardData?.operationalAlerts || []).length === 0 ? (
@@ -290,14 +290,14 @@ function OwnerDashboard() {
           </div>
           <div>
             <h3>Inventory Summary</h3>
-            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 110px), 1fr))', gap: 10 }}>
               <div className="summary-card"><h4>Items</h4><p className="summary-value">{dashboardData?.inventorySummary?.items ?? 0}</p></div>
               <div className="summary-card"><h4>Low stock</h4><p className="summary-value">{dashboardData?.inventorySummary?.lowStock ?? 0}</p></div>
               <div className="summary-card"><h4>Critical</h4><p className="summary-value">{dashboardData?.inventorySummary?.critical ?? 0}</p></div>
               <div className="summary-card"><h4>Stock value</h4><p className="summary-value">{money(dashboardData?.inventorySummary?.stockValue)}</p></div>
             </div>
             <h3 style={{ marginTop: 18 }}>Attendance Today</h3>
-            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            <div className="summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 95px), 1fr))', gap: 10 }}>
               <div className="summary-card"><h4>Present</h4><p className="summary-value">{dashboardData?.attendanceSummary?.present ?? 0}</p></div>
               <div className="summary-card"><h4>Late</h4><p className="summary-value">{dashboardData?.attendanceSummary?.late ?? 0}</p></div>
               <div className="summary-card"><h4>Absent</h4><p className="summary-value">{dashboardData?.attendanceSummary?.absent ?? 0}</p></div>
