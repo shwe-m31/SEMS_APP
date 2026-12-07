@@ -19,8 +19,11 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 74px;
-  padding: 0 48px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 74px;
+  height: auto;
+  padding: 10px 48px;
   background-color: var(--bg-primary);
   border-bottom: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-sm);
@@ -32,6 +35,7 @@
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .landing-nav {
@@ -55,7 +59,12 @@
 .landing-header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 /* Hero Section */
@@ -769,18 +778,7 @@
 
 @media (max-width: 540px) {
   .landing-header {
-    height: auto;
-    min-height: 64px;
-    flex-wrap: wrap;
     padding: 10px 16px;
-    gap: 10px;
-  }
-
-  .landing-header-actions {
-    width: 100%;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-    gap: 8px;
   }
 
   .hero-section {
