@@ -1,232 +1,194 @@
-# YourHub 360 - A Centralized Enterprise Management System
+# YourHub 360 – Centralized Enterprise Management System
 
-**Multi-tenant, multi-industry business management for retail MSMEs** — branches, workforce, inventory,
-billing, expenses, logistics, real-time operations, statistical AI insights and professional reports in one platform.
+## Problem Statement
 
-Built with **Spring Boot 3.1.5 + MySQL 8 + React 18**. Existing architecture, pages and design language are preserved;
-the platform has been extended into a fully interconnected, organization-isolated demonstration application.
+Small and medium-sized retail businesses often manage their daily operations using separate tools, spreadsheets, and manual processes. Managing multiple branches, employees, inventory, billing, expenses, and suppliers independently makes it difficult for business owners to maintain accurate records and monitor overall performance.
 
----
+Business owners also lack a centralized view of their operations, making it challenging to identify low-stock products, track employee productivity, monitor sales performance, and make timely business decisions. These challenges increase operational complexity, create data inconsistencies, and reduce business efficiency.
 
-## Demo organizations
+## Description
 
-Seven independent businesses are seeded in the same database, each with its own branches, users, products,
-inventory, suppliers, sales history, expenses, tasks, attendance, shifts and logistics:
+YourHub 360 is a centralized, multi-tenant, multi-industry enterprise management platform designed to simplify and automate business operations for small and medium-sized retail businesses.
 
-| # | Business | Category | City |
-|---|---|---|---|
-| 1 | Hello World Bakery | Bakery | Chennai |
-| 2 | Spice Garden | Restaurant | Coimbatore |
-| 3 | FreshMart | Supermarket | Bengaluru |
-| 4 | Urban Threads | Textile & Clothing | Chennai |
-| 5 | Brew & Bean | Cafe | Hyderabad |
-| 6 | City Electronics | Electronics Retail | Mumbai |
-| 7 | Green Basket | Grocery Store | Pune |
+The platform integrates essential business operations such as branch management, workforce management, inventory tracking, billing, sales, expense management, supplier logistics, and attendance into a single application.
 
-Every business has **1 owner, 2 branch admins and 6 workers**, each assigned to a branch, with unique emails,
-employee IDs, BCrypt-hashed passwords and role-appropriate designations.
+It provides dedicated dashboards for Owners, Admins, and Workers, ensuring that each user can access the functionalities relevant to their responsibilities. Real-time updates help users stay informed about operational activities, while statistical AI-based insights analyze business data to identify trends, detect anomalies, and provide actionable recommendations.
 
-**Demo password: `Demo@123`** — full account list in [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md).
+With organization-level data isolation and multi-branch support, YourHub 360 enables businesses across different industries to manage their operations efficiently through one unified platform.
 
-> The seeder is idempotent and never duplicates organizations or overwrites existing history.
-> A pre-existing `FreshBake Foods` organization (from the original seed) is left untouched.
+## Key Features
 
----
+- **Multi-Tenant Business Management:** Supports multiple independent businesses within a centralized platform, ensuring organization-level data isolation.
+- **Multi-Branch Management:** Manage multiple business branches, employees, inventory, and operational activities.
+- **Role-Based Access Control:** Dedicated access and dashboards for Owners, Admins, and Workers.
+- **Dashboard Analytics:** Monitor revenue, expenses, profitability, inventory status, employee performance, and business activities.
+- **Inventory Management:** Track stock availability, stock movements, purchases, product details, expiry dates, and low-stock alerts.
+- **Billing and Sales Management:** Generate bills, manage sales transactions, automatically update inventory, and track revenue.
+- **Workforce Management:** Manage employees, assign tasks, monitor task progress, and track employee productivity.
+- **Attendance Management:** Record employee check-in/check-out activities, monitor working hours, and identify late arrivals.
+- **Shift Management:** Assign and manage employee shifts with conflict validation.
+- **Expense Management:** Record categorized business expenses and analyze expense trends.
+- **Supplier and Logistics Management:** Manage suppliers, branch shipments, delivery statuses, and delayed logistics.
+- **Real-Time Notifications:** Receive updates regarding tasks, sales, inventory alerts, attendance, deliveries, and operational activities.
+- **AI-Based Business Insights:** Analyze sales, inventory, workforce, and expense data to identify trends, potential anomalies, and actionable recommendations.
+- **Reports and Analytics:** Generate daily and monthly reports for sales, revenue, expenses, profitability, inventory, attendance, workforce productivity, and logistics.
+- **Data Export:** Export reports in CSV format and use browser-based printing for PDF output.
 
-## Technology stack
+## Technologies Used
 
-**Backend:** Java 17, Spring Boot 3.1.5, Spring Security + JWT, Spring Data JPA/Hibernate, MySQL 8,
-raw Spring WebSocket, Maven.
-**Frontend:** React 18 (Create React App), React Router 6, Axios, Recharts.
+- **Frontend:** React.js 18, JavaScript, CSS
+- **Backend:** Java 17, Spring Boot 3.1.5
+- **Database:** MySQL 8
+- **ORM:** Spring Data JPA, Hibernate
+- **Security:** Spring Security, JWT Authentication, BCrypt Password Hashing
+- **Real-Time Communication:** WebSocket
+- **Data Visualization:** Recharts
+- **API Communication:** Axios, REST APIs
+- **Build Tools:** Maven, npm
 
-## Project structure
+## Tools Used
 
-```
-SEMS_APP/
-├── backend/
-│   └── src/main/java/com/sems/
-│       ├── config/        # security, WebSocket, demo seeder
-│       ├── controller/    # REST APIs
-│       ├── entity/        # JPA entities
-│       ├── repository/    # Spring Data repositories
-│       ├── security/      # JWT + AccessControlService (tenant isolation)
-│       ├── service/       # business logic, dashboards, insights, reports
-│       └── realtime/      # authenticated WebSocket hub
-├── frontend/src/
-│   ├── components/        # AppShell and shared UI
-│   ├── context/           # AuthContext, RealtimeContext
-│   ├── pages/             # dashboards, operations, insights, reports
-│   └── services/api.js    # API client
-├── database/
-│   ├── sems_schema.sql            # base schema
-│   ├── migration_v2.sql           # username / branch / category fields
-│   └── migration_v3_multitenant.sql  # tasks workflow, suppliers, inventory/product fields, indexes
-├── DEMO_CREDENTIALS.md
-├── SETUP_AND_DEPLOYMENT.md
-└── README.md
-```
+- Visual Studio Code – Frontend development
+- IntelliJ IDEA – Backend development
+- MySQL Workbench – Database management
+- Postman – API testing
+- Git and GitHub – Version control and collaboration
+- Docker – Application containerization
+- Render – Application deployment
+- Aiven – Cloud database hosting
 
----
+## Demo Organizations
 
-## Quick start
+The application includes sample organizations representing different retail industries to demonstrate multi-industry business management.
+
+| Organization | Business Category | Location |
+|---|---|---|
+| Hello World Bakery | Bakery | Chennai |
+| Spice Garden | Restaurant | Coimbatore |
+| FreshMart | Supermarket | Bengaluru |
+| Urban Threads | Textile & Clothing | Chennai |
+| Brew & Bean | Cafe | Hyderabad |
+| City Electronics | Electronics Retail | Mumbai |
+| Green Basket | Grocery Store | Pune |
+
+Each organization has dedicated Owner, Admin, and Worker accounts with organization-specific operational data.
+
+Demo credentials are available in the `DEMO_CREDENTIALS.md` file.
+
+## Team Members
+
+| Name | Roll Number | Role |
+|---|---|---|
+| Vigneshwaran SP | 7376241CS464 | Developer |
+| Shwetha M | 7376242IT302 | Developer |
+| Shrinithi S | 7376242IT301 | Developer |
+| Sathiyapriya J | 7376242IT290| Developer |
+| Ritiga Avinn AA | 7376242IT276 | Developer |
+| Nikitha SM | 7376242IT233 | Developer |
+
+## How to Run
 
 ### Prerequisites
 
-- Java 17+, Maven 3.6+
-- Node.js 18+
-- MySQL 8+
+1. Java 17 or later
+2. Maven 3.6 or later
+3. Node.js 18 or later
+4. MySQL 8 or later
+5. Git
 
-### 1. Database
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/shwe-m31/YourHub_360.git
+```
+
+### 2. Configure the Database
+
+Create a MySQL database:
 
 ```sql
 CREATE DATABASE sems_db;
 ```
 
-Apply the base schema and migrations (or let Hibernate create/update the schema):
+Navigate to the project directory and execute the SQL scripts in the following order:
 
 ```bash
 mysql -u root -p < database/sems_schema.sql
+
 mysql -u root -p < database/migration_v2.sql
+
 mysql -u root -p < database/migration_v3_multitenant.sql
 ```
 
-### 2. Backend configuration
+### 3. Configure Environment Variables
 
-Configuration is environment-driven (`backend/src/main/resources/application.properties`):
+Configure the following environment variables for the backend:
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | `jdbc:mysql://localhost:3306/sems_db?...` | JDBC URL |
-| `DATABASE_USERNAME` | `root` | DB user |
-| `DATABASE_PASSWORD` | *(empty)* | DB password — always set this |
-| `JWT_SECRET` | dev-only default | HS512 signing key (override in production) |
-| `PORT` | `8080` | HTTP port |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:3000,http://localhost:5173` | Allowed SPA origins |
-| `SEMS_DEMO_SEED` | `true` | Set `false` to disable demo seeding |
+```env
+DATABASE_URL=jdbc:mysql://localhost:3306/sems_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
 
-### 3. Run backend
+DATABASE_USERNAME=root
+
+DATABASE_PASSWORD=your_database_password
+
+JWT_SECRET=your_secure_jwt_secret
+
+PORT=8080
+
+CORS_ALLOWED_ORIGINS=http://localhost:3000
+
+SEMS_DEMO_SEED=true
+```
+
+For frontend API configuration, use:
+
+```env
+REACT_APP_API_URL=http://localhost:8080/api
+```
+
+### 4. Run the Backend
+
+Open a terminal and execute:
 
 ```bash
 cd backend
+
 mvn spring-boot:run
 ```
 
-API: `http://localhost:8080/api` · WebSocket: `ws://localhost:8080/ws?token=<JWT>`
+The backend API will be available at:
 
-On first start the demo seeder creates the seven businesses with ~90 days of deterministic operational data.
-Set `SEMS_DEMO_SEED=false` (or `sems.demo.seed=false`) to skip seeding.
+```text
+http://localhost:8080/api
+```
 
-### 4. Run frontend
+### 5. Run the Frontend
+
+Open another terminal and execute:
 
 ```bash
 cd frontend
+
 npm install
+
 npm start
 ```
 
-Frontend: `http://localhost:3000`. Override the API base with `REACT_APP_API_URL` (default `http://localhost:8080/api`);
-the WebSocket endpoint is derived from it at `/ws`.
+### 6. Access the Application
 
----
+Open the following URL in your browser:
 
-## What the platform does
-
-### Multi-tenant isolation (backend-enforced)
-
-`AccessControlService` derives the organization, branch and worker scope from the JWT principal on every request:
-
-- **Owner** — any branch of their own organization only. Cross-organization branch IDs are rejected.
-- **Admin** — pinned to their assigned branch; a different `branchId` in the request is rejected.
-- **Worker** — own branch, own tasks/attendance/shift only; cannot touch another worker's records.
-
-Controllers never trust client-supplied `organizationId`, `branchId`, `workerId`, task or bill IDs without this check.
-
-### Interconnected workflows
-
-- **Tasks** — create/assign/reassign, accept → in-progress → complete, progress %, completion notes,
-  status history, overdue sweep, notifications and real-time events. Workers cannot change priority, assignment or others' tasks.
-- **Attendance** — worker check-in/check-out, late detection from shift start, duplicate prevention,
-  admin status correction, branch and monthly views; feeds admin/owner dashboards.
-- **Shifts** — morning/afternoon/evening/night assignment per worker with conflict validation.
-- **Inventory** — stock add/remove/adjust/purchase, min/max levels, expiry, batch, supplier, valuation,
-  immutable `inventory_transactions` ledger, low/critical alerts.
-- **Billing & sales** — transactional bill + bill items + sales records + stock deduction + ledger entry +
-  revenue analytics + notifications in one transaction. Bill deletion reverses stock with compensating transactions.
-- **Expenses** — categorized, branch-scoped, dated, with trend analytics.
-- **Logistics** — supplier/branch shipments with status, expected/actual dates, pending/delayed tracking.
-- **Notifications** — role-targeted task, stock, sales, attendance, delivery and anomaly events.
-
-### Real-time
-
-Authenticated raw WebSocket at `/ws?token=<JWT>` (no extra browser dependency, works with the existing CRA build).
-Events are addressed only to authorized users of the relevant organization/branch. The frontend reconnects
-automatically and falls back to periodic API refresh; the database remains the source of truth.
-
-### AI Insights (transparent statistics, not ML)
-
-`InsightsService` computes from real records:
-
-- Sales: daily/weekly/monthly revenue, growth, top/low products, peak periods, branch comparison.
-- Inventory: consumption rate, days-to-depletion, reorder suggestions, fast/slow/overstocked, expiry risk.
-- Workforce: completion rates, average completion time, attendance, late arrivals, overdue tasks by branch.
-- Expenses: category trends, month-over-month increases, share of revenue.
-- Anomalies: sales drops, discount patterns, rapid depletion, expense spikes, delayed logistics — with severity,
-  branch, supporting data, recommended action and review status.
-- Explicit **insufficient-data** messages and clear "actual vs forecast" labelling.
-
-### Reports
-
-Daily/monthly sales, revenue, expense, profitability, inventory, low-stock, attendance, worker productivity,
-task completion and logistics — with date/branch/category filters, summary cards, charts, tables and CSV export
-(UTF-8 BOM so ₹ renders correctly in Excel). PDF export uses the browser print dialog.
-
-### Role dashboards
-
-- **Owner** — revenue, expenses, estimated gross profit, branches, employees, sales, pending tasks, low stock,
-  revenue/expense trend, branch comparison, product performance, alerts, inventory/attendance summaries,
-  date and branch filters.
-- **Admin** — today/month sales, expenses, inventory, low/critical stock, workers present, pending/completed/overdue tasks,
-  worker performance, shift allocation, recent bills, delivery tracking, worker issues, notifications.
-- **Worker** — own tasks with actions, attendance check-in/out, assigned shift, working hours, task history,
-  notifications — no organization financial data or other workers' private records.
-
----
-
-## Security notes
-
-- BCrypt password hashing; JWT authentication; role-based authorization.
-- No plaintext admin passwords in dashboard payloads. Password reset returns a one-time temporary credential
-  and sets `mustChangePassword`; the UI never displays stored passwords.
-- Input validation, JPA parameter binding (SQL-injection safe), centralized error handling.
-- Dashboard credentials (e.g. `Demo@123`) exist only in the database and documentation — never in frontend code.
-- Set `DATABASE_PASSWORD`, `JWT_SECRET` and `SEMS_DEMO_SEED=false` before any real deployment.
-
-## Tests
-
-```bash
-cd backend
-mvn test
+```text
+http://localhost:3000
 ```
 
-Covers tenant isolation (`AccessControlServiceTest`) and the end-to-end restaurant workflow
-(owner telemetry → admin → worker → order → inventory deduction → issue reporting).
+Use the sample organization credentials provided in `DEMO_CREDENTIALS.md` to explore the application.
 
-## Database migrations
+**Note:** The demo data seeder automatically creates sample organizations, users, branches, inventory, sales, expenses, attendance, shifts, and other operational records when the backend starts for the first time. Set `SEMS_DEMO_SEED=false` when running in a production environment.
 
-- `database/migration_v2.sql` — username, password-change flag, branch code/location/category.
-- `database/migration_v3_multitenant.sql` — task workflow columns and history, supplier master, inventory
-  max/expiry/batch/supplier/purchase price, product SKU/barcode/brand/variant/warranty, reporting indexes.
-  Guarded by `information_schema` checks, so re-running is safe.
+---
 
-Hibernate `ddl-auto=update` keeps existing data and adds new columns automatically for development.
-
-## Documentation
-
-- [`DEMO_CREDENTIALS.md`](DEMO_CREDENTIALS.md) — every demo account per business, branch and role.
-- [`SETUP_AND_DEPLOYMENT.md`](SETUP_AND_DEPLOYMENT.md) — local setup, seeding, verification scripts and deployment checklist.
-
-## Limitations
-
-- Insights are statistical/rule-based, not a trained ML model; forecasts are clearly labelled.
-- PDF export uses the browser print dialog rather than a server-side PDF renderer.
-- Demo credentials must never be enabled in a production environment.
+**Project:** YourHub 360  
+**Category:** Multi-Tenant Enterprise Management System  
+**Architecture:** React + Spring Boot + MySQL  
+**Target Users:** Small and Medium-Sized Retail Businesses
